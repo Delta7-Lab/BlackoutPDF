@@ -39,6 +39,7 @@ with sync_playwright() as p:
     for _ in range(150):
         nomi.add(pg.evaluate("(b=>b.classList.length===1?b.textContent:'')(document.querySelector('.barra'))")); pg.wait_for_timeout(60)
     nomi.discard(''); print('    nomi nel titolo:', sorted(nomi)); ok('il nome nel titolo cambia', len(nomi) >= 2)
+    ok('testo selezionabile già attivo', pg.is_checked('#strato'))
     ok('inglese come lingua di partenza', pg.inner_text('.scegli >> nth=0') == 'Choose a PDF'); pg.click('#lingua'); ok('si passa in italiano', pg.inner_text('.scegli >> nth=0') == 'Scegli un PDF' and pg.evaluate('document.documentElement.lang') == 'it')
     ok('nessun testo mancante', pg.evaluate("[...document.querySelectorAll('[data-t]')].every(e=>e.textContent&&e.textContent!=='undefined')")); pg.click('#lingua')
     pg.click('#esempio'); fermo(pg); pg.wait_for_timeout(300)
