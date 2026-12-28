@@ -31,6 +31,7 @@
   <aside id="pannello" data-a="cosa" aria-label="What to cover">
     <div class="scorre">
       <div class="testa"><img src="icons/icona.svg" alt="" width="32" height="32"><strong>BlackoutPDF</strong><button class="scegli piccolo" data-t="altro">Other PDF</button></div>
+      <section id="aperti"><b data-t="aperti">Open files</b><ol id="elenco"></ol></section>
       <section><label for="parole"><b data-t="parole">Words to cover</b></label>
         <p class="nota" id="aiuto" data-t="aiuto">Type the actual data, one item per line, such as the surname, street or town.</p>
         <textarea id="parole" rows="4" aria-describedby="aiuto" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><div id="avvisi"></div></section>
@@ -38,7 +39,7 @@
       <section class="nota"><b data-t="pagina">On the page</b><p class="solo-mouse" data-t="mouse"></p><p class="solo-tocco" data-t="tocco"></p></section>
     </div>
     <div class="esporta">
-      <label class="riga"><input type="checkbox" id="strato"><span><span data-t="strato">Selectable text</span><small data-t="strato2"></small></span></label>
+      <label class="riga"><input type="checkbox" id="strato" checked><span><span data-t="strato">Keep text selectable</span><small data-t="strato2"></small></span></label>
       <label class="riga"><input type="checkbox" id="visto"><span data-t="visto">I have checked every page</span></label>
       <button class="pieno" id="salva" data-t="crea" disabled>Create blacked-out PDF</button>
       <p id="esito" role="status"></p><button class="pieno" id="condividi" data-t="condividi" hidden>Save or share</button>

@@ -45,9 +45,11 @@ textarea{display:block;width:100%;font:16px/1.5 Testo,sans-serif;color:inherit;b
 .riga{display:flex;gap:11px;align-items:flex-start;padding:7px 0;cursor:pointer}.riga input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--inchiostro)}.riga small{display:block;font-size:14px;line-height:1.35}.riga output{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}.riga.zero output{color:var(--tenue);font-weight:400}
 .voci{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 8px 31px}.voci button{font-weight:500;font-size:15px;padding:5px 10px;min-height:34px;border-width:1px;background:var(--inchiostro);color:var(--pannello);text-align:left;overflow-wrap:anywhere}.voci button[aria-pressed=false]{background:none;color:var(--tenue);text-decoration:line-through;border-color:var(--tenue)}.voci button:hover{background:var(--evid);color:#111413}
 .esporta{padding:14px 22px max(18px,env(safe-area-inset-bottom));border-top:1px solid var(--filo)}.esporta .pieno{width:100%;margin-top:8px}#esito{font-size:15px;margin-top:8px}#esito:empty{display:none}
-#pagine{padding:26px clamp(14px,3vw,44px) 60px}
-.titoletto{max-width:920px;margin:0 auto 6px;color:var(--tenue);font-size:15px}
-.pg{position:relative;max-width:920px;margin:0 auto 30px;background:var(--foglio);box-shadow:0 1px 2px #0003,0 8px 24px #0002;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y pinch-zoom}
+#pagine{padding:12px clamp(14px,3vw,44px) 60px}
+.titoletto{position:sticky;top:0;z-index:2;max-width:920px;margin:0 auto;padding:max(9px,env(safe-area-inset-top)) 0 9px;background:var(--tavolo);display:flex;gap:16px;justify-content:space-between;color:var(--tenue);font-size:15px}.titoletto>span:last-child{flex:none}.titoletto .nomefile{color:var(--inchiostro);font-weight:700}
+.nomefile{display:flex;min-width:0;white-space:pre}.nomefile>:first-child{overflow:hidden;text-overflow:ellipsis}.nomefile>:last-child{flex:none}
+#elenco{margin:6px 0 0;padding:0 0 0 22px}#elenco.uno{list-style:none;padding:0}#elenco li::marker{font-weight:700}#elenco button{width:100%;border:0;padding:8px 10px;min-height:40px;font-size:15px;font-weight:500;text-align:left}#elenco:not(.uno) [aria-current=true]{background:var(--evid);color:#111413;font-weight:700}#elenco.uno button{padding-left:0}#elenco.uno button:hover{padding-left:0;background:none;color:inherit;text-decoration:underline}
+.pg{scroll-margin-top:46px;position:relative;max-width:920px;margin:0 auto 30px;background:var(--foglio);box-shadow:0 1px 2px #0003,0 8px 24px #0002;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y pinch-zoom}
 .disegna .pg{touch-action:none}
 .pg canvas{display:block;width:100%;height:100%}
 .bx{position:absolute;min-height:0;padding:0;border:0;border-radius:0;background:#000}
@@ -57,7 +59,7 @@ textarea{display:block;width:100%;font:16px/1.5 Testo,sans-serif;color:inherit;b
 #stato{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:#111413;color:#fff;padding:12px 18px;border-radius:3px;max-width:min(92vw,560px);z-index:5;outline:1px solid #fff4}#stato:empty{display:none}
 #rilascia{position:fixed;inset:0;background:var(--evid);color:#111413;font:clamp(32px,6vw,80px) Titolo,sans-serif;display:grid;place-items:center;z-index:9;text-align:center}
 @media(max-width:860px){
- #lavoro{display:block}#pagine{padding:14px 10px calc(96px + env(safe-area-inset-bottom))}
+ #lavoro{display:block}#pagine{padding:4px 10px calc(96px + env(safe-area-inset-bottom))}
  #barra{display:flex;gap:8px;position:fixed;inset:auto 0 0;padding:10px 12px max(10px,env(safe-area-inset-bottom));background:var(--pannello);border-top:1px solid var(--filo);z-index:4}#barra button{flex:1 1 auto}#barra [aria-pressed=true],#barra [aria-expanded=true]{background:var(--evid);color:#111413;border-color:#111413}
  #pannello{position:fixed;inset:auto 0 calc(67px + env(safe-area-inset-bottom));height:auto;max-height:calc(88dvh - 67px);border:0;border-top:2px solid var(--inchiostro);z-index:3;visibility:hidden;translate:0 100%;transition:translate .25s,visibility .25s}
  #pannello.su{visibility:visible;translate:0 0}#pannello .esporta{padding-bottom:14px}

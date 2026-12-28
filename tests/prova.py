@@ -39,6 +39,7 @@ with sync_playwright() as p:
     for _ in range(150):
         nomi.add(pg.evaluate("(b=>b.classList.length===1?b.textContent:'')(document.querySelector('.barra'))")); pg.wait_for_timeout(60)
     nomi.discard(''); print('    nomi nel titolo:', sorted(nomi)); ok('il nome nel titolo cambia', len(nomi) >= 2)
+    ok('testo selezionabile già attivo', pg.is_checked('#strato'))
     ok('inglese come lingua di partenza', pg.inner_text('.scegli >> nth=0') == 'Choose a PDF'); pg.click('#lingua'); ok('si passa in italiano', pg.inner_text('.scegli >> nth=0') == 'Scegli un PDF' and pg.evaluate('document.documentElement.lang') == 'it')
     ok('nessun testo mancante', pg.evaluate("[...document.querySelectorAll('[data-t]')].every(e=>e.textContent&&e.textContent!=='undefined')")); pg.click('#lingua')
     pg.click('#esempio'); fermo(pg); pg.wait_for_timeout(300)
@@ -57,8 +58,15 @@ with sync_playwright() as p:
     ok('testo invisibile escluso', 'Segreto' not in x); ok('niente dati nel file grezzo', b'Rossi' not in raw and b'Mario' not in raw)
     ok('il resto rimane', all(w in x for w in ('312', '1305 kWh', '1.234,56', 'in via presuntiva 120', 'Gentile Cliente', 'verticale', 'ruotata', 'interno')), x)
     esporta(pg, T + '/b.pdf', False); ok('senza testo copiabile', not subprocess.run(['pdftotext', T + '/b.pdf', '-'], capture_output=True, text=True).stdout.strip())
+    ok('nome del file sopra la pagina', pg.inner_text('.titoletto >> nth=0').replace('\n', '').startswith('in.pdf'))
     pg.click('.voci button >> text="Mario Rossi"') if pg.locator('.voci button >> text="Mario Rossi"').count() else None
     ok('una voce si può togliere', pg.locator('.voci [aria-pressed=false]').count() == 1)
+    lungo = T + '/bolletta luce e gas di casa gennaio-febbraio 2026.pdf'; doc(lungo); pg.set_input_files('#files', [T + '/in.pdf', lungo]); pg.wait_for_timeout(2500); fermo(pg)
+    ok('elenco di due file', pg.locator('#elenco li').count() == 2 and pg.locator('[aria-current=true]').inner_text() == 'in.pdf')
+    pg.click('#elenco button >> nth=1'); pg.wait_for_timeout(500); ok('il file corrente segue la pagina', 'gennaio' in pg.locator('[aria-current=true]').text_content())
+    if FOTO: pg.screenshot(path=FOTO + '/8-due.png')
+    pg.check('#visto'); fatti = []; pg.on('download', lambda d: fatti.append(d)); pg.click('#salva'); pg.wait_for_timeout(300); fermo(pg); pg.wait_for_timeout(800)
+    ok('due PDF, senza il nome originale', len(fatti) == 2 and not any(b'gennaio' in open(d.path(), 'rb').read() or 'gennaio' in d.suggested_filename for d in fatti))
     ok('solo indirizzi dell\'app', all(u.startswith((URL, 'blob:', 'data:')) for u in rete), [u for u in rete if not u.startswith((URL, 'blob:', 'data:'))]); ok('nessun errore', not log, log)
     cx.set_offline(True); srv.shutdown(); srv.server_close(); pg.goto(URL); pg.click('#esempio'); fermo(pg); ok('funziona senza internet', pg.locator('.bx').count() > 8); cx.close()
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', srv.server_port), functools.partial(H, directory=RADICE)); threading.Thread(target=srv.serve_forever, daemon=True).start()
