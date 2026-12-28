@@ -1,4 +1,4 @@
-# Anonimizza PDF
+# BlackoutPDF
 App statica in italiano (niente build, niente framework) che copre per sempre i dati personali nei PDF. GitHub Pages dal ramo `main`.
 
 ## Regole che non si toccano

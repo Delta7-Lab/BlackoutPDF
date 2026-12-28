@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<title>Anonimizza PDF</title>
+<title>BlackoutPDF</title>
 <meta name="description" content="Copri per sempre i dati personali nei tuoi PDF. I file restano sul tuo dispositivo.">
 <meta name="theme-color" content="#ffd62e">
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,7 +17,7 @@
 <input type="file" id="files" accept="application/pdf,.pdf" multiple tabindex="-1" aria-label="Scegli i PDF">
 
 <div id="inizio">
-  <header><img src="icons/icona.svg" alt="" width="40" height="40"><strong>Anonimizza PDF</strong></header>
+  <header><img src="icons/icona.svg" alt="" width="40" height="40"><strong>BlackoutPDF</strong></header>
   <main>
     <h1>Copri i dati di <span class="barra">Mario Rossi</span> prima di inviare un PDF</h1>
     <p>Nomi, indirizzi e codici spariscono davvero dal nuovo file. Il PDF non lascia mai questo dispositivo.</p>
@@ -30,7 +30,7 @@
 <div id="lavoro" hidden>
   <aside id="pannello" aria-label="Cosa coprire">
     <div class="scorre">
-      <div class="testa"><img src="icons/icona.svg" alt="" width="32" height="32"><strong>Anonimizza PDF</strong><button class="scegli piccolo">Altro PDF</button></div>
+      <div class="testa"><img src="icons/icona.svg" alt="" width="32" height="32"><strong>BlackoutPDF</strong><button class="scegli piccolo">Altro PDF</button></div>
       <section><label for="parole"><b>Parole da coprire</b></label>
         <p class="nota" id="aiuto">Scrivi il dato vero, uno per riga. Per esempio il cognome, la via o il comune.</p>
         <textarea id="parole" rows="4" aria-describedby="aiuto" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><div id="avvisi"></div></section>
