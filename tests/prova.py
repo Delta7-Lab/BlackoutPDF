@@ -35,11 +35,17 @@ with sync_playwright() as p:
     cx.on('request', lambda r: rete.append(r.url)); pg.on('console', lambda m: log.append(m.text) if m.type in ('error', 'warning') else None); pg.on('pageerror', lambda e: log.append(str(e)))
     pg.goto(URL); pg.wait_for_timeout(3500)
     if FOTO: pg.screenshot(path=FOTO + '/1-inizio.png')
+    nomi = set(); larghezze = []
+    for _ in range(150):
+        nomi.add(pg.evaluate("(b=>b.classList.length===1?b.textContent:'')(document.querySelector('.barra'))")); pg.wait_for_timeout(60)
+    nomi.discard(''); print('    nomi nel titolo:', sorted(nomi)); ok('il nome nel titolo cambia', len(nomi) >= 2)
+    ok('inglese come lingua di partenza', pg.inner_text('.scegli >> nth=0') == 'Choose a PDF'); pg.click('#lingua'); ok('si passa in italiano', pg.inner_text('.scegli >> nth=0') == 'Scegli un PDF' and pg.evaluate('document.documentElement.lang') == 'it')
+    ok('nessun testo mancante', pg.evaluate("[...document.querySelectorAll('[data-t]')].every(e=>e.textContent&&e.textContent!=='undefined')")); pg.click('#lingua')
     pg.click('#esempio'); fermo(pg); pg.wait_for_timeout(300)
     if FOTO: pg.screenshot(path=FOTO + '/2-esempio.png')
     esporta(pg, T + '/es.pdf', True); x = subprocess.run(['pdftotext', T + '/es.pdf', '-'], capture_output=True, text=True).stdout
     ok('esempio: dati coperti senza scrivere nulla', not any(w in x for w in ('Rossi', 'ROSSI', 'Mario', 'MARIO', 'Roma', '40100', 'RSSMRA', '1009988776', 'IT001E', '@', '333', 'Banca')), x)
-    ok('esempio: consumi leggibili', all(w in x for w in ('89,30', '31 kWh', 'Dicembre')), x)
+    ok('esempio: consumi leggibili', all(w in x for w in ('89,30', '31 kWh', 'December')), x)
     doc(T + '/in.pdf'); pg.set_input_files('#files', T + '/in.pdf'); pg.wait_for_timeout(1500); fermo(pg)
     voci = pg.eval_on_selector_all('.voci button', 'e=>e.map(x=>x.textContent)'); print('    trovati:', voci)
     ok('nome fuori elenco riconosciuto dal codice fiscale', 'Turmani Kwame' in voci)
@@ -58,6 +64,7 @@ with sync_playwright() as p:
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', srv.server_port), functools.partial(H, directory=RADICE)); threading.Thread(target=srv.serve_forever, daemon=True).start()
     cx = b.new_context(**{**p.devices['iPhone 13'], 'color_scheme': 'dark'}, service_workers='block'); pg = cx.new_page(); pg.goto(URL); pg.wait_for_timeout(3000)
     if FOTO: pg.screenshot(path=FOTO + '/3-tel.png')
+    ok('telefono: ogni nome sta nello schermo', pg.evaluate("(async()=>{const s=await(await fetch('js/titolo.js')).text(),[n,c]=[...s.matchAll(/= '([^']+)'\\.split/g)].map(m=>m[1].split(' ')),b=document.querySelector('.barra').cloneNode(true);b.className='barra';document.querySelector('h1').append(b);let m=0;for(const x of n)for(const y of c)if((x+' '+y).length<=12){b.firstElementChild.textContent=x+' '+y;m=Math.max(m,b.getBoundingClientRect().right)}b.remove();return m})()") <= 384)
     pg.tap('#esempio'); fermo(pg); pg.wait_for_timeout(400); ok('telefono: niente scorrimento laterale', pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     if FOTO: pg.screenshot(path=FOTO + '/4-tel.png')
     pg.tap('#apri'); pg.wait_for_timeout(400)

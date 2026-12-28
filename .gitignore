@@ -4,3 +4,4 @@ __pycache__/
 # Mai PDF veri nella repository
 *.pdf
 !esempio.pdf
+!example.pdf

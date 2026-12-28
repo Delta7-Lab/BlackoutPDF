@@ -2,6 +2,8 @@ import {getLib, open, paint} from './libreria.js';
 import {glyphs, streams} from './testo.js';
 import {CATS, find, rects, covered, trovaPersone, fold, alnum, wordRe} from './ricerca.js';
 import {build} from './nuovo-pdf.js';
+import {t as tr, lingua, traduci, cambia} from './lingua.js';
+import {avvia} from './titolo.js';
 
 const $ = i => document.getElementById(i), nuovo = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 let docs = [], pages = [], occupato = false, pronti = [], attesa;
@@ -11,10 +13,10 @@ const stato = (t, ms) => { $('stato').textContent = t; clearTimeout(stato.t); if
 
 /* ---- Elenco delle categorie ---- */
 const righe = {};
-for (const [id, nome] of CATS) {
+for (const [id] of CATS) {
   const l = nuovo('label', 'riga'), c = nuovo('input'), o = nuovo('output', '', '0'), v = nuovo('div', 'voci');
   c.type = 'checkbox'; c.checked = true; c.onchange = () => { c.checked ? off.delete(id) : off.add(id); aggiorna(); };
-  l.append(c, nuovo('span', '', nome), o); l.onpointerenter = () => mostra(b => b.cats?.has(id)); l.onpointerleave = () => mostra(() => false);
+  const nome = nuovo('span'); nome.dataset.t = id; l.append(c, nome, o); l.onpointerenter = () => mostra(b => b.cats?.has(id)); l.onpointerleave = () => mostra(() => false);
   $('categorie').append(l, v); righe[id] = { l, o, v };
 }
 const mostra = f => { for (const p of pages) p.box.forEach(b => b.el?.classList.toggle('mostra', !!f(b))); };
@@ -35,7 +37,7 @@ function aggiorna() {
     const { l, o, v } = righe[id]; o.textContent = tot[id] || 0; l.classList.toggle('zero', !tot[id]); v.textContent = '';
     if (id !== 'nomi' && id !== 'banche') continue;
     const tutte = new Map(voci[id] || []); for (const [k, t] of tolte) if (t.id === id) tutte.set(k, t.testo);
-    if (!off.has(id)) for (const [k, t] of tutte) { const b = nuovo('button', '', t), via = skip.has(k); b.setAttribute('aria-pressed', !via); b.title = via ? 'Copri di nuovo' : 'Non coprire';
+    if (!off.has(id)) for (const [k, t] of tutte) { const b = nuovo('button', '', t), via = skip.has(k); b.setAttribute('aria-pressed', !via); b.title = tr(via ? 'ricopri' : 'scopri');
       b.onclick = () => { if (via) { skip.delete(k); tolte.delete(k); } else { skip.add(k); tolte.set(k, { id, testo: t }); } aggiorna(); }; v.append(b); }
   }
   $('visto').checked = false; $('salva').disabled = true; $('esito').textContent = ''; $('condividi').hidden = true; pronti = [];
@@ -47,13 +49,13 @@ function avvisi() {  // "Mario Rossi" nascosto, ma "Rossi" compare ancora da sol
   for (const w of parole()) { const ks = w.split(/\s+/); if (ks.length > 1) for (const k of ks) { const a = alnum(k); if (a.length < 4 || /^\d+$/.test(a) || STOP.has(a)) continue;
     if (pages.some(p => [...p.st[0].f.matchAll(wordRe(k))].some(m => { const g = p.st[0].m[m.index]; return g >= 0 && !covered(p, p.G[g]); }))) resta.add(k); } }
   $('avvisi').textContent = '';
-  for (const k of resta) { const d = nuovo('div', 'avviso', `«${k}» compare anche da solo`), b = nuovo('button', '', 'Copri'); b.onclick = () => { $('parole').value = $('parole').value.trimEnd() + '\n' + k; aggiorna(); }; d.append(b); $('avvisi').append(d); }
+  for (const k of resta) { const d = nuovo('div', 'avviso', tr('resta', k)), b = nuovo('button', '', tr('copri')); b.onclick = () => { $('parole').value = $('parole').value.trimEnd() + '\n' + k; aggiorna(); }; d.append(b); $('avvisi').append(d); }
 }
 const posto = (e, p, b) => Object.assign(e.style, { left: b.x0 / p.W * 100 + '%', top: b.y0 / p.H * 100 + '%', width: (b.x1 - b.x0) / p.W * 100 + '%', height: (b.y1 - b.y0) / p.H * 100 + '%' });
 let toccata = -1e4;  // sui telefoni il clic che segue il tocco cadrebbe sul riquadro appena creato
 function disegna(p) {
   p.el.querySelectorAll('.bx').forEach(e => e.remove());
-  for (const b of p.box) { const e = b.el = nuovo('button', 'bx'); e.title = 'Togli il riquadro'; e.setAttribute('aria-label', 'Togli il riquadro'); posto(e, p, b);
+  for (const b of p.box) { const e = b.el = nuovo('button', 'bx'); e.title = tr('togli'); e.setAttribute('aria-label', tr('togli')); posto(e, p, b);
     e.onclick = () => { if (performance.now() - toccata < 500) return; if (b.ids) for (const i of b.ids) { p.off.add(i); p.on.delete(i); } else p.man = p.man.filter(x => x !== b); aggiorna(); }; p.el.append(e); }
 }
 
@@ -84,7 +86,7 @@ const vicine = new IntersectionObserver(es => { for (const e of es) { const p = 
 
 /* ---- Apertura dei file ---- */
 async function carica(files) {
-  files = [...files].filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)); if (!files.length) return stato('Scegli almeno un file PDF.', 5000); if (occupato) return;
+  files = [...files].filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)); if (!files.length) return stato(tr('solopdf'), 5000); if (occupato) return;
   occupato = true; vicine.disconnect(); docs.forEach(d => d.task.destroy()); docs = []; pages = []; skip.clear(); tolte.clear(); $('pagine').textContent = '';
   const male = []; let foto = 0;
   try {
@@ -92,31 +94,31 @@ async function carica(files) {
     for (const [n, f] of files.entries()) try {
       const D = await open(new Uint8Array(await f.arrayBuffer())), mie = [];
       for (let i = 1; i <= D.d.numPages; i++) {
-        stato(`Leggo la pagina ${i} di ${D.d.numPages}` + (files.length > 1 ? `, PDF ${n + 1} di ${files.length}` : ''));
+        stato(tr('leggo', i, D.d.numPages, n + 1, files.length));
         const page = await D.d.getPage(i), vp = page.getViewport({ scale: 1 }), G = await glyphs(page), st = streams(G); st.forEach(s => s.f = fold(s.s)); if (G.length < 5) foto++;
         mie.push({ page, W: vp.width, H: vp.height, G, st, on: new Set, off: new Set, man: [], box: [], doc: docs.length, n: i });
       }
       const chi = trovaPersone(mie); docs.push(D);
       for (const p of mie) { p.persone = chi; p.el = nuovo('div', 'pg'); p.el.style.aspectRatio = p.W + '/' + p.H;
-        $('pagine').append(nuovo('p', 'titoletto', (files.length > 1 ? `PDF ${docs.length}, pagina ` : 'Pagina ') + `${p.n} di ${mie.length}`), p.el); pages.push(p); collega(p); }
-    } catch (x) { male.push(`Il file ${n + 1} ${x.name === 'PasswordException' ? 'è protetto da password' : 'non si apre'}.`); }
+        $('pagine').append(nuovo('p', 'titoletto', tr('titolo', p.n, mie.length, files.length > 1 && docs.length)), p.el); pages.push(p); collega(p); }
+    } catch (x) { male.push(tr(x.name === 'PasswordException' ? 'chiuso' : 'rotto', n + 1)); }
     if (pages.length) { $('inizio').hidden = true; $('lavoro').hidden = false; scrollTo(0, 0); aggiorna(); pages.forEach(p => vicine.observe(p.el)); }
-    if (foto) male.push(foto === 1 ? 'In una pagina non c\'è testo leggibile: copri i dati a mano.' : `In ${foto} pagine non c'è testo leggibile: copri i dati a mano.`);
+    if (foto) male.push(tr('foto', foto));
     stato(male.join(' '), 9000);
-  } catch (x) { console.error(x); stato('Questo browser non riesce a leggere i PDF. Aggiornalo e riprova.'); }
+  } catch (x) { console.error(x); stato(tr('vecchio')); }
   if (!pages.length) { $('inizio').hidden = false; $('lavoro').hidden = true; }
   occupato = false; $('files').value = '';
 }
 document.querySelectorAll('.scegli').forEach(b => b.onclick = () => $('files').click());
 $('files').onchange = e => carica(e.target.files);
-$('esempio').onclick = async () => { try { const r = await fetch('esempio.pdf'); if (!r.ok) throw 0; await carica([new File([await r.blob()], 'esempio.pdf', { type: 'application/pdf' })]); } catch { stato('Non riesco ad aprire l\'esempio. Controlla la connessione.', 5000); } };
+$('esempio').onclick = async () => { try { const r = await fetch(lingua() === 'it' ? 'esempio.pdf' : 'example.pdf'); if (!r.ok) throw 0; await carica([new File([await r.blob()], 'esempio.pdf', { type: 'application/pdf' })]); } catch { stato(tr('noesempio'), 5000); } };
 let trascina = 0; const conFile = e => e.dataTransfer?.types.includes('Files');
 addEventListener('dragenter', e => { if (conFile(e)) { trascina++; $('rilascia').hidden = false; } }); addEventListener('dragleave', e => { if (conFile(e) && --trascina <= 0) { trascina = 0; $('rilascia').hidden = true; } });
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); trascina = 0; $('rilascia').hidden = true; if (conFile(e)) carica(e.dataTransfer.files); });
 $('parole').oninput = () => { $('visto').checked = false; $('salva').disabled = true; clearTimeout(attesa); attesa = setTimeout(() => { attesa = 0; aggiorna(); }, 250); };
 $('apri').onclick = () => { $('apri').setAttribute('aria-expanded', $('pannello').classList.toggle('su')); $('pannello').scrollTop = 0; };
 $('vai').onclick = () => { $('pannello').classList.add('su'); $('apri').setAttribute('aria-expanded', true); $('pannello').scrollTop = 1e5; };
-$('disegna').onclick = () => { const s = document.body.classList.toggle('disegna'); $('disegna').setAttribute('aria-pressed', s); if (s) { $('pannello').classList.remove('su'); $('apri').setAttribute('aria-expanded', false); stato('Trascina il dito sulla parte da coprire. Tocca di nuovo «Riquadro» per scorrere.', 5000); } };
+$('disegna').onclick = () => { const s = document.body.classList.toggle('disegna'); $('disegna').setAttribute('aria-pressed', s); if (s) { $('pannello').classList.remove('su'); $('apri').setAttribute('aria-expanded', false); stato(tr('dito'), 5000); } };
 
 /* ---- Esportazione ---- */
 $('visto').onchange = () => $('salva').disabled = !$('visto').checked || !pages.length || occupato;
@@ -131,18 +133,20 @@ $('salva').onclick = async () => {
   occupato = true; $('lavoro').inert = true; let testo, senza = 0; pronti = []; $('condividi').hidden = true;
   try {
     for (let i = 0; i < docs.length; i++) {
-      const ps = pages.filter(p => p.doc === i), vuole = $('strato').checked, av = (a, b) => stato(`Creo la pagina ${a} di ${b}`);
+      const ps = pages.filter(p => p.doc === i), vuole = $('strato').checked, av = (a, b) => stato(tr('creo', a, b));
       let b = await build(ps, vuole, av); if (vuole && await verifica(b)) { senza++; b = await build(ps, false, av); }
-      pronti.push(new File([b], 'documento-anonimo' + (docs.length > 1 ? '-' + (i + 1) : '') + '.pdf', { type: 'application/pdf' }));
+      pronti.push(new File([b], tr('nomefile') + (docs.length > 1 ? '-' + (i + 1) : '') + '.pdf', { type: 'application/pdf' }));
     }
     const tocco = matchMedia('(hover:none)').matches && navigator.canShare?.({ files: pronti });
     if (tocco) $('condividi').hidden = false; else pronti.forEach(scarica);
-    testo = (pronti.length > 1 ? `${pronti.length} PDF ${tocco ? 'pronti' : 'salvati nei download'}.` : `PDF ${tocco ? 'pronto' : 'salvato nei download'}.`) + (senza ? ' Una parola da coprire è ancora visibile, quindi ho escluso il testo copiabile. Controlla i riquadri che hai tolto.' : '');
-  } catch (x) { console.error(x); testo = 'Non riesco a creare il PDF. Prova con meno pagine alla volta.'; }
+    testo = tr('esito', pronti.length, tocco) + (senza ? tr('senza') : '');
+  } catch (x) { console.error(x); testo = tr('errore'); }
   $('esito').textContent = testo; stato(''); occupato = false; $('lavoro').inert = false;
 };
 $('condividi').onclick = async () => { try { await navigator.share({ files: pronti }); } catch (x) { if (x.name !== 'AbortError') pronti.forEach(scarica); } };
 
 /* ---- App installata e aggiornamenti ---- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-document.querySelector('.aggiorna').onclick = async () => { stato('Cerco aggiornamenti'); try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch { } location.reload(); };
+document.querySelector('.aggiorna').onclick = async () => { stato(tr('cerco')); try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch { } location.reload(); };
+$('lingua').onclick = cambia;
+traduci(); avvia(document.querySelector('.barra'), $('inizio'));

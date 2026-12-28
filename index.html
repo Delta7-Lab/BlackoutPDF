@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>BlackoutPDF</title>
-<meta name="description" content="Copri per sempre i dati personali nei tuoi PDF. I file restano sul tuo dispositivo.">
+<meta name="description" content="Permanently black out personal data in your PDFs. Your files stay on your device.">
 <meta name="theme-color" content="#ffd62e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icona.svg" type="image/svg+xml">
@@ -14,41 +14,41 @@
 <link rel="stylesheet" href="stile.css">
 </head>
 <body>
-<input type="file" id="files" accept="application/pdf,.pdf" multiple tabindex="-1" aria-label="Scegli i PDF">
+<input type="file" id="files" accept="application/pdf,.pdf" multiple tabindex="-1" data-a="file" aria-label="Choose PDFs">
 
 <div id="inizio">
   <header><img src="icons/icona.svg" alt="" width="40" height="40"><strong>BlackoutPDF</strong></header>
   <main>
-    <h1>Copri i dati di <span class="barra">Mario Rossi</span> prima di inviare un PDF</h1>
-    <p>Nomi, indirizzi e codici spariscono davvero dal nuovo file. Il PDF non lascia mai questo dispositivo.</p>
-    <div class="azioni"><button class="pieno scegli">Scegli un PDF</button><button id="esempio">Prova con un esempio</button></div>
-    <p class="nota solo-mouse">Puoi anche trascinare qui i file.</p>
+    <h1 data-a="h1" aria-label="Black out personal data before you send that PDF"><span data-t="h1a">Black out</span><button class="barra" data-a="gioco" aria-label="Pause or resume the animation" aria-pressed="false"><span>Nora Quill</span></button><span data-t="h1b">before you send that PDF</span></h1>
+    <p data-t="intro">Names, addresses and codes are truly gone from the new file. Your PDF never leaves this device.</p>
+    <div class="azioni"><button class="pieno scegli" data-t="scegli">Choose a PDF</button><button id="esempio" data-t="prova">Try an example</button></div>
+    <p class="nota solo-mouse" data-t="trascina">You can also drop files here.</p>
   </main>
-  <footer><a href="privacy.html">Privacy</a><button class="aggiorna">Aggiorna app</button></footer>
+  <footer><a id="privacy" href="privacy.html" data-t="privacy">Privacy</a><button class="aggiorna" data-t="aggiorna">Update app</button><button id="lingua" data-t="altra">Italiano</button></footer>
 </div>
 
 <div id="lavoro" hidden>
-  <aside id="pannello" aria-label="Cosa coprire">
+  <aside id="pannello" data-a="cosa" aria-label="What to cover">
     <div class="scorre">
-      <div class="testa"><img src="icons/icona.svg" alt="" width="32" height="32"><strong>BlackoutPDF</strong><button class="scegli piccolo">Altro PDF</button></div>
-      <section><label for="parole"><b>Parole da coprire</b></label>
-        <p class="nota" id="aiuto">Scrivi il dato vero, uno per riga. Per esempio il cognome, la via o il comune.</p>
+      <div class="testa"><img src="icons/icona.svg" alt="" width="32" height="32"><strong>BlackoutPDF</strong><button class="scegli piccolo" data-t="altro">Other PDF</button></div>
+      <section><label for="parole"><b data-t="parole">Words to cover</b></label>
+        <p class="nota" id="aiuto" data-t="aiuto">Type the actual data, one item per line, such as the surname, street or town.</p>
         <textarea id="parole" rows="4" aria-describedby="aiuto" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><div id="avvisi"></div></section>
-      <section><b>Trovati in automatico</b><div id="categorie"></div></section>
-      <section class="nota"><b>Sulla pagina</b><p class="solo-mouse">Trascina per coprire QR, codici a barre e firme. Clicca una parola per coprirla, un riquadro nero per toglierlo.</p><p class="solo-tocco">Tocca una parola per coprirla, un riquadro nero per toglierlo. Per QR, codici a barre e firme usa «Riquadro».</p></section>
+      <section><b data-t="trovati">Found automatically</b><div id="categorie"></div></section>
+      <section class="nota"><b data-t="pagina">On the page</b><p class="solo-mouse" data-t="mouse"></p><p class="solo-tocco" data-t="tocco"></p></section>
     </div>
     <div class="esporta">
-      <label class="riga"><input type="checkbox" id="strato"><span>Testo copiabile<small>Per file che un programma deve leggere. Esclude il testo coperto.</small></span></label>
-      <label class="riga"><input type="checkbox" id="visto"><span>Ho controllato ogni pagina</span></label>
-      <button class="pieno" id="salva" disabled>Crea PDF anonimo</button>
-      <p id="esito" role="status"></p><button class="pieno" id="condividi" hidden>Salva o condividi</button>
+      <label class="riga"><input type="checkbox" id="strato"><span><span data-t="strato">Selectable text</span><small data-t="strato2"></small></span></label>
+      <label class="riga"><input type="checkbox" id="visto"><span data-t="visto">I have checked every page</span></label>
+      <button class="pieno" id="salva" data-t="crea" disabled>Create blacked-out PDF</button>
+      <p id="esito" role="status"></p><button class="pieno" id="condividi" data-t="condividi" hidden>Save or share</button>
     </div>
   </aside>
-  <main id="pagine" aria-label="Pagine del PDF"></main>
-  <nav id="barra" aria-label="Strumenti"><button id="apri" aria-expanded="false" aria-controls="pannello">Cosa coprire</button><button id="disegna" aria-pressed="false">Riquadro</button><button id="vai">Esporta</button></nav>
+  <main id="pagine" data-a="pagine" aria-label="PDF pages"></main>
+  <nav id="barra" data-a="strumenti" aria-label="Tools"><button id="apri" aria-expanded="false" aria-controls="pannello" data-t="cosa">What to cover</button><button id="disegna" aria-pressed="false" data-t="riquadro">Box</button><button id="vai" data-t="esporta">Export</button></nav>
 </div>
 <p id="stato" role="status"></p>
-<div id="rilascia" hidden>Rilascia i PDF qui</div>
+<div id="rilascia" data-t="rilascia" hidden>Drop your PDFs here</div>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
