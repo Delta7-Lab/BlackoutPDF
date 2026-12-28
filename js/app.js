@@ -84,6 +84,22 @@ const vicine = new IntersectionObserver(es => { for (const e of es) { const p = 
   if (p.vicina && !p.tela) { p.tela = true; paint(p.page, Math.min(2, (matchMedia('(max-width:860px)').matches ? 1100 : 1700) / p.W)).then(c => { if (p.vicina) p.el.prepend(c); else { c.width = 0; p.tela = false; } }).catch(() => { p.tela = false; }); }
   else if (!p.vicina && p.tela) { const c = p.el.querySelector('canvas'); if (c) { c.remove(); c.width = 0; p.tela = false; } } } }, { rootMargin: '1200px' });
 
+/* ---- Nome del file: resta solo sullo schermo, non entra mai nel PDF creato ---- */
+function nomeFile(n) {  // accorcia al centro, così si leggono inizio e fine
+  const e = nuovo('span', 'nomefile'), k = n.length > 24 ? n.length - 12 : n.length; e.title = n; e.append(nuovo('span', '', n.slice(0, k)), nuovo('span', '', n.slice(k))); return e;
+}
+function elenca() {
+  $('elenco').textContent = ''; $('elenco').classList.toggle('uno', docs.length === 1);
+  docs.forEach((d, i) => { const li = nuovo('li'), b = d.voce = nuovo('button'); b.append(nomeFile(d.nome)); li.append(b); $('elenco').append(li);
+    b.onclick = () => { $('pannello').classList.remove('su'); $('apri').setAttribute('aria-expanded', false); pages.find(p => p.doc === i).el.scrollIntoView(); }; });
+  corrente();
+}
+function corrente() {  // segna il file della pagina che stai guardando
+  if (!pages.length) return; let p = pages[0]; for (const x of pages) if (x.el.getBoundingClientRect().top < innerHeight * .4) p = x;
+  docs.forEach((d, i) => d.voce?.setAttribute('aria-current', i === p.doc));
+}
+addEventListener('scroll', corrente, { passive: true });
+
 /* ---- Apertura dei file ---- */
 async function carica(files) {
   files = [...files].filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)); if (!files.length) return stato(tr('solopdf'), 5000); if (occupato) return;
@@ -98,11 +114,11 @@ async function carica(files) {
         const page = await D.d.getPage(i), vp = page.getViewport({ scale: 1 }), G = await glyphs(page), st = streams(G); st.forEach(s => s.f = fold(s.s)); if (G.length < 5) foto++;
         mie.push({ page, W: vp.width, H: vp.height, G, st, on: new Set, off: new Set, man: [], box: [], doc: docs.length, n: i });
       }
-      const chi = trovaPersone(mie); docs.push(D);
+      const chi = trovaPersone(mie); D.nome = f.name; docs.push(D);
       for (const p of mie) { p.persone = chi; p.el = nuovo('div', 'pg'); p.el.style.aspectRatio = p.W + '/' + p.H;
-        $('pagine').append(nuovo('p', 'titoletto', tr('titolo', p.n, mie.length, files.length > 1 && docs.length)), p.el); pages.push(p); collega(p); }
-    } catch (x) { male.push(tr(x.name === 'PasswordException' ? 'chiuso' : 'rotto', n + 1)); }
-    if (pages.length) { $('inizio').hidden = true; $('lavoro').hidden = false; scrollTo(0, 0); aggiorna(); pages.forEach(p => vicine.observe(p.el)); }
+        const h = nuovo('p', 'titoletto'); h.append(nomeFile(f.name), nuovo('span', '', tr('titolo', p.n, mie.length))); $('pagine').append(h, p.el); pages.push(p); collega(p); }
+    } catch (x) { male.push(tr(x.name === 'PasswordException' ? 'chiuso' : 'rotto', f.name)); }
+    if (pages.length) { $('inizio').hidden = true; $('lavoro').hidden = false; scrollTo(0, 0); elenca(); aggiorna(); pages.forEach(p => vicine.observe(p.el)); }
     if (foto) male.push(tr('foto', foto));
     stato(male.join(' '), 9000);
   } catch (x) { console.error(x); stato(tr('vecchio')); }
@@ -111,7 +127,7 @@ async function carica(files) {
 }
 document.querySelectorAll('.scegli').forEach(b => b.onclick = () => $('files').click());
 $('files').onchange = e => carica(e.target.files);
-$('esempio').onclick = async () => { try { const r = await fetch(lingua() === 'it' ? 'esempio.pdf' : 'example.pdf'); if (!r.ok) throw 0; await carica([new File([await r.blob()], 'esempio.pdf', { type: 'application/pdf' })]); } catch { stato(tr('noesempio'), 5000); } };
+$('esempio').onclick = async () => { try { const nome = lingua() === 'it' ? 'esempio.pdf' : 'example.pdf', r = await fetch(nome); if (!r.ok) throw 0; await carica([new File([await r.blob()], nome, { type: 'application/pdf' })]); } catch { stato(tr('noesempio'), 5000); } };
 let trascina = 0; const conFile = e => e.dataTransfer?.types.includes('Files');
 addEventListener('dragenter', e => { if (conFile(e)) { trascina++; $('rilascia').hidden = false; } }); addEventListener('dragleave', e => { if (conFile(e) && --trascina <= 0) { trascina = 0; $('rilascia').hidden = true; } });
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); trascina = 0; $('rilascia').hidden = true; if (conFile(e)) carica(e.dataTransfer.files); });
