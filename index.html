@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Anonimizza PDF</title>
+<meta name="description" content="Copri per sempre i dati personali nei tuoi PDF. I file restano sul tuo dispositivo.">
+<meta name="theme-color" content="#ffd62e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icona-180.png">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<input type="file" id="files" accept="application/pdf,.pdf" multiple tabindex="-1" aria-label="Scegli i PDF">
+
+<div id="inizio">
+  <header><img src="icons/icona.svg" alt="" width="40" height="40"><strong>Anonimizza PDF</strong></header>
+  <main>
+    <h1>Copri i dati di <span class="barra">Mario Rossi</span> prima di inviare un PDF</h1>
+    <p>Nomi, indirizzi e codici spariscono davvero dal nuovo file. Il PDF non lascia mai questo dispositivo.</p>
+    <div class="azioni"><button class="pieno scegli">Scegli un PDF</button><button id="esempio">Prova con un esempio</button></div>
+    <p class="nota solo-mouse">Puoi anche trascinare qui i file.</p>
+  </main>
+  <footer><a href="privacy.html">Privacy</a><button class="aggiorna">Aggiorna app</button></footer>
+</div>
+
+<div id="lavoro" hidden>
+  <aside id="pannello" aria-label="Cosa coprire">
+    <div class="scorre">
+      <div class="testa"><img src="icons/icona.svg" alt="" width="32" height="32"><strong>Anonimizza PDF</strong><button class="scegli piccolo">Altro PDF</button></div>
+      <section><label for="parole"><b>Parole da coprire</b></label>
+        <p class="nota" id="aiuto">Scrivi il dato vero, uno per riga. Per esempio il cognome, la via o il comune.</p>
+        <textarea id="parole" rows="4" aria-describedby="aiuto" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><div id="avvisi"></div></section>
+      <section><b>Trovati in automatico</b><div id="categorie"></div></section>
+      <section class="nota"><b>Sulla pagina</b><p class="solo-mouse">Trascina per coprire QR, codici a barre e firme. Clicca una parola per coprirla, un riquadro nero per toglierlo.</p><p class="solo-tocco">Tocca una parola per coprirla, un riquadro nero per toglierlo. Per QR, codici a barre e firme usa «Riquadro».</p></section>
+    </div>
+    <div class="esporta">
+      <label class="riga"><input type="checkbox" id="strato"><span>Testo copiabile<small>Per file che un programma deve leggere. Esclude il testo coperto.</small></span></label>
+      <label class="riga"><input type="checkbox" id="visto"><span>Ho controllato ogni pagina</span></label>
+      <button class="pieno" id="salva" disabled>Crea PDF anonimo</button>
+      <p id="esito" role="status"></p><button class="pieno" id="condividi" hidden>Salva o condividi</button>
+    </div>
+  </aside>
+  <main id="pagine" aria-label="Pagine del PDF"></main>
+  <nav id="barra" aria-label="Strumenti"><button id="apri" aria-expanded="false" aria-controls="pannello">Cosa coprire</button><button id="disegna" aria-pressed="false">Riquadro</button><button id="vai">Esporta</button></nav>
+</div>
+<p id="stato" role="status"></p>
+<div id="rilascia" hidden>Rilascia i PDF qui</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
