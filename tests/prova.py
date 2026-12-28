@@ -53,12 +53,19 @@ with sync_playwright() as p:
     r = pg.query_selector('.pg').bounding_box(); k = r['width'] / 595.28
     pg.evaluate('scrollTo(0,600)'); r = pg.query_selector('.pg').bounding_box(); n = pg.locator('.bx').count()
     pg.mouse.move(r['x'] + 45 * k, r['y'] + 700 * k); pg.mouse.down(); pg.mouse.move(r['x'] + 135 * k, r['y'] + 790 * k); pg.mouse.up(); ok('riquadro a mano', pg.locator('.bx').count() == n + 1)
+    def destro(x0, y0, x1, y1):
+        pg.mouse.move(r['x'] + x0 * k, r['y'] + y0 * k); pg.mouse.down(button='right'); pg.mouse.move(r['x'] + x1 * k, r['y'] + y1 * k); pg.mouse.up(button='right')
+    prima = pg.locator('.bx').count(); pg.mouse.move(r['x'] + 200 * k, r['y'] + 620 * k); pg.mouse.down(); pg.mouse.move(r['x'] + 260 * k, r['y'] + 660 * k); pg.mouse.up(); pg.mouse.move(r['x'] + 300 * k, r['y'] + 620 * k); pg.mouse.down(); pg.mouse.move(r['x'] + 360 * k, r['y'] + 660 * k); pg.mouse.up()
+    ok('due riquadri in più', pg.locator('.bx').count() == prima + 2); destro(370, 670, 190, 610); ok('tasto destro: toglie i riquadri della zona', pg.locator('.bx').count() == prima)
+    pg.mouse.move(r['x'] + 200 * k, r['y'] + 620 * k); pg.mouse.down(); pg.mouse.move(r['x'] + 260 * k, r['y'] + 660 * k); pg.mouse.up(); destro(230, 640, 231, 641); ok('clic destro: toglie un riquadro', pg.locator('.bx').count() == prima)
     esporta(pg, T + '/a.pdf', True); x = subprocess.run(['pdftotext', '-layout', T + '/a.pdf', '-'], capture_output=True, text=True).stdout; raw = open(T + '/a.pdf', 'rb').read()
     ok('tutti i dati coperti', not any(w.lower() in x.lower() for w in ('Rossi', 'Mario', 'Turmani', 'Kwame', 'Garibaldi', 'CASALTEST', 'RSSMRA', 'TRMKWM', 'IT001E', '98A7654', 'IT60', 'anna@', '1234567', 'unicredit', 'Bologna')), x)
     ok('testo invisibile escluso', 'Segreto' not in x); ok('niente dati nel file grezzo', b'Rossi' not in raw and b'Mario' not in raw)
     ok('il resto rimane', all(w in x for w in ('312', '1305 kWh', '1.234,56', 'in via presuntiva 120', 'Gentile Cliente', 'verticale', 'ruotata', 'interno')), x)
     esporta(pg, T + '/b.pdf', False); ok('senza testo copiabile', not subprocess.run(['pdftotext', T + '/b.pdf', '-'], capture_output=True, text=True).stdout.strip())
     ok('nome del file sopra la pagina', pg.inner_text('.titoletto >> nth=0').replace('\n', '').startswith('in.pdf'))
+    pg.evaluate('scrollTo(0,0)'); r = pg.query_selector('.pg').bounding_box(); n = pg.locator('.bx').count(); destro(45, 70, 300, 105); ok('tasto destro: scopre il testo', pg.locator('.bx').count() == n - 2, f"{n} {pg.locator('.bx').count()}")
+    pg.set_input_files('#files', T + '/in.pdf'); pg.wait_for_timeout(1500); fermo(pg)
     pg.click('.voci button >> text="Mario Rossi"') if pg.locator('.voci button >> text="Mario Rossi"').count() else None
     ok('una voce si può togliere', pg.locator('.voci [aria-pressed=false]').count() == 1)
     lungo = T + '/bolletta luce e gas di casa gennaio-febbraio 2026.pdf'; doc(lungo); pg.set_input_files('#files', [T + '/in.pdf', lungo]); pg.wait_for_timeout(2500); fermo(pg)

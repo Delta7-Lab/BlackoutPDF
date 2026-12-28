@@ -55,6 +55,7 @@ textarea{display:block;width:100%;font:16px/1.5 Testo,sans-serif;color:inherit;b
 .bx{position:absolute;min-height:0;padding:0;border:0;border-radius:0;background:#000}
 .bx:hover,.bx:focus-visible{background:var(--togli)}.bx:active{transform:none}.bx.mostra{background:var(--evid);outline:2px solid #111413}
 .dr{position:absolute;background:#000a;outline:2px solid var(--evid);pointer-events:none}
+.bx.via{background:var(--togli)}.dr.togli{background:#fff6;outline:2px dashed var(--togli);z-index:1}
 #barra{display:none}
 #stato{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:#111413;color:#fff;padding:12px 18px;border-radius:3px;max-width:min(92vw,560px);z-index:5;outline:1px solid #fff4}#stato:empty{display:none}
 #rilascia{position:fixed;inset:0;background:var(--evid);color:#111413;font:clamp(32px,6vw,80px) Titolo,sans-serif;display:grid;place-items:center;z-index:9;text-align:center}

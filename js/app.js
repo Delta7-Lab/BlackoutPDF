@@ -61,16 +61,23 @@ function disegna(p) {
 
 /* ---- Mouse e tocco sulla pagina ---- */
 function collega(p) {
-  let s = null, d = null;
+  let s = null, d = null, togli = false;
   const qui = e => { const r = p.el.getBoundingClientRect(), c = (v, m) => Math.max(0, Math.min(m, v)); return [c((e.clientX - r.left) / r.width * p.W, p.W), c((e.clientY - r.top) / r.height * p.H, p.H)]; };
   const area = (a, b) => ({ x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) });
-  const fine = () => { s = null; d?.remove(); d = null; };
-  p.el.onpointerdown = e => { const matita = document.body.classList.contains('disegna'); if (occupato || e.button || !e.isPrimary || (e.target.classList.contains('bx') && !matita)) return; s = qui(e);
-    if (e.pointerType !== 'touch' || matita) { p.el.setPointerCapture(e.pointerId); d = nuovo('div', 'dr'); p.el.append(d); } };
-  p.el.onpointermove = e => { if (s && d) posto(d, p, area(s, qui(e))); };
+  const fine = () => { s = null; d?.remove(); d = null; p.box.forEach(b => b.el?.classList.remove('via')); };
+  // Tasto destro (o Ctrl+clic su Mac): scopre ciò che sta nel riquadro. Del testo scopre solo le lettere al suo interno.
+  const dentro = (b, i) => { const g = p.G[i], x = (g.x0 + g.x1) / 2, y = (g.y0 + g.y1) / 2; return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1; };
+  const tocca = (r, b) => b.ids ? b.ids.some(i => dentro(r, i)) : r.x0 < b.x1 && r.x1 > b.x0 && r.y0 < b.y1 && r.y1 > b.y0;
+  const scopri = r => { for (const b of p.box) if (b.ids) for (const i of b.ids) if (dentro(r, i)) { p.off.add(i); p.on.delete(i); } p.man = p.man.filter(b => !tocca(r, b)); aggiorna(); };
+  p.el.oncontextmenu = e => e.preventDefault();
+  p.el.onpointerdown = e => { const matita = document.body.classList.contains('disegna'); togli = e.button === 2 || (e.button === 0 && e.ctrlKey);
+    if (occupato || s || (e.button && !togli) || !e.isPrimary || (e.target.classList.contains('bx') && !matita && !togli)) return; s = qui(e);
+    if (e.pointerType !== 'touch' || matita) { p.el.setPointerCapture(e.pointerId); d = nuovo('div', togli ? 'dr togli' : 'dr'); p.el.append(d); } };
+  p.el.onpointermove = e => { if (!s || !d) return; const r = area(s, qui(e)); posto(d, p, r); if (togli) p.box.forEach(b => b.el?.classList.toggle('via', tocca(r, b))); };
   p.el.onpointercancel = fine;
   p.el.onpointerup = e => {
-    if (!s) return; const a = s, b = area(s, qui(e)), disegno = !!d; fine();
+    if (!s) return; const a = s, b = area(s, qui(e)), disegno = !!d, via = togli; fine();
+    if (via) { const grande = b.x1 - b.x0 > 4 && b.y1 - b.y0 > 4; if (grande) scopri(b); else p.box.find(x => a[0] >= x.x0 && a[0] <= x.x1 && a[1] >= x.y0 && a[1] <= x.y1)?.el.onclick(); return; }
     if (b.x1 - b.x0 > 4 && b.y1 - b.y0 > 4) { if (disegno) { if (e.pointerType === 'touch') toccata = performance.now(); p.man.push(b); aggiorna(); } return; }
     const i = p.G.findIndex(g => g.u.trim() && a[0] >= g.x0 && a[0] <= g.x1 && a[1] >= g.y0 && a[1] <= g.y1); if (i < 0) return;
     const { s: t, m } = p.st[0], k = m.indexOf(i); let x = k, z = k; while (x > 0 && /\S/.test(t[x - 1])) x--; while (z < t.length - 1 && /\S/.test(t[z + 1])) z++;
