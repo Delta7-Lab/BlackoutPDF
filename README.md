@@ -1,13 +1,13 @@
 # BlackoutPDF
 Permanently black out sensitive information in your PDFs, entirely on your device: nothing is ever uploaded. Originally built to censor personal data in utility bills for another project of mine.
 
-Copre per sempre i dati personali nei PDF, direttamente nel browser. I file non lasciano il dispositivo.
+**[Open the app](https://delta7-lab.github.io/BlackoutPDF/)**, in English and Italian.
 
-- Trova da sola nomi, banche, codice fiscale, IBAN, email, telefoni, indirizzi, POD, PDR e codici cliente
-- Copre le parole che scrivi e le parti che disegni, come QR e firme
-- Crea un PDF nuovo: sotto i riquadri neri non resta testo
-- Funziona su computer e telefono, anche senza internet dopo la prima apertura
+- Finds names, banks, emails, phone numbers and Italian tax codes, IBANs, addresses, POD, PDR and customer codes
+- Covers any words you type and any areas you draw, such as QR codes and signatures
+- Creates a new PDF with no text left under the black boxes
+- Works on computers and phones, and offline after the first visit
 
-La ricerca automatica può non trovare tutto: controlla ogni pagina prima di inviare il file.
+The automatic search is tuned for Italian documents and can miss things: check every page before you send the file.
 
-Un progetto di Delta7 LAB. Usa [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0) e i font Archivo Black e DM Sans (OFL).
+A Delta7 LAB project. Uses [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0) and the Archivo Black and DM Sans fonts (OFL).

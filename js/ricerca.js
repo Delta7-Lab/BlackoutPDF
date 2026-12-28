@@ -6,15 +6,15 @@ export const alnum=s=>fold(s.normalize('NFKC')).replace(/[^\p{L}\p{N}]/gu,'');
 export function wordRe(w){const k=alnum(w);if(!k)return null;const b=[...k].join('[^\\p{L}\\p{N}]{0,4}');return new RegExp(k.length<5||/^\d+$/.test(k)?`(?<![\\p{L}\\p{N}])${b}(?![\\p{L}\\p{N}])`:b,'gu')}
 const LAB='(?:codice|cod\\.?|numero|num\\.?|n[.°]?)[ ]*(?:di[ ]+)?(?:cliente|contratto|fattura|bolletta|utenza|fornitura|servizio|documento|pratica)|matricola(?:[ ]+(?:del[ ]+)?(?:contatore|misuratore))?|PDR|POD';
 export const CATS=[
- ['nomi','Nomi e cognomi',[]],
- ['banche','Banche',BANCHE],
- ['cf','Codice fiscale',[/(?<![A-Z0-9])[A-Z]{6} ?[0-9LMNP-V]{2} ?[A-EHLMPRST] ?[0-9LMNP-V]{2} ?[A-Z] ?[0-9LMNP-V]{3} ?[A-Z](?![A-Z0-9])/gi]],
- ['iban','IBAN',[/(?<![A-Z0-9])IT ?\d{2} ?[A-Z](?: ?\d){10}(?: ?[0-9A-Z]){12}(?![A-Z0-9])/gi]],
- ['mail','Email',[/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g]],
- ['tel','Telefoni',[/(?:\+39|(?<!\d)0039)[ .\/-]?\d(?:[ .\/-]?\d){7,10}(?!\d)|(?<!\d)3\d{2}[ .\/-]?\d{6,7}(?!\d)/g]],
- ['via','Indirizzi e CAP',[/(?<![\p{L}])(?:Via|Viale|Piazza|Piazzale|Corso|Largo|Vicolo|Strada|VIA|VIALE|PIAZZA|PIAZZALE|CORSO|LARGO|VICOLO|STRADA|via|viale|piazza)[ ]+(?=[A-ZÀ-Ý])[^\d\n]{2,40}\d{1,4}(?:[ ]?\/?[A-Za-z](?![\p{L}]))?/gu,/(?<![\d.,])\d{5}[ ]+(?!KWH|SMC|EUR)[A-ZÀ-Ý][\p{L}']+(?:[ ][\p{L}']+){0,4}[ ]*\(?[A-Z]{2}\)?(?![\p{L}])/gu]],
- ['cod','Codici cliente, contratto, POD, PDR',[new RegExp('(?<=(?:'+LAB+')[ :n.°]*)(?=[A-Z\\/-]*\\d)[A-Z0-9][A-Z0-9\\/-]{3,}','gi'),/(?<![A-Z0-9])IT ?\d{3} ?E(?: ?[0-9A-Z]){8,9}(?![A-Z0-9])/gi]],
- ['num','Numeri di almeno 8 cifre',[/\d{8,}/g]]];
+ ['nomi',[]],
+ ['banche',BANCHE],
+ ['cf',[/(?<![A-Z0-9])[A-Z]{6} ?[0-9LMNP-V]{2} ?[A-EHLMPRST] ?[0-9LMNP-V]{2} ?[A-Z] ?[0-9LMNP-V]{3} ?[A-Z](?![A-Z0-9])/gi]],
+ ['iban',[/(?<![A-Z0-9])IT ?\d{2} ?[A-Z](?: ?\d){10}(?: ?[0-9A-Z]){12}(?![A-Z0-9])/gi]],
+ ['mail',[/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g]],
+ ['tel',[/(?:\+39|(?<!\d)0039)[ .\/-]?\d(?:[ .\/-]?\d){7,10}(?!\d)|(?<!\d)3\d{2}[ .\/-]?\d{6,7}(?!\d)/g]],
+ ['via',[/(?<![\p{L}])(?:Via|Viale|Piazza|Piazzale|Corso|Largo|Vicolo|Strada|VIA|VIALE|PIAZZA|PIAZZALE|CORSO|LARGO|VICOLO|STRADA|via|viale|piazza)[ ]+(?=[A-ZÀ-Ý])[^\d\n]{2,40}\d{1,4}(?:[ ]?\/?[A-Za-z](?![\p{L}]))?/gu,/(?<![\d.,])\d{5}[ ]+(?!KWH|SMC|EUR)[A-ZÀ-Ý][\p{L}']+(?:[ ][\p{L}']+){0,4}[ ]*\(?[A-Z]{2}\)?(?![\p{L}])/gu]],
+ ['cod',[new RegExp('(?<=(?:'+LAB+')[ :n.°]*)(?=[A-Z\\/-]*\\d)[A-Z0-9][A-Z0-9\\/-]{3,}','gi'),/(?<![A-Z0-9])IT ?\d{3} ?E(?: ?[0-9A-Z]){8,9}(?![A-Z0-9])/gi]],
+ ['num',[/\d{8,}/g]]];
 /** Prepara l'elenco delle persone di un gruppo di pagine (un documento). */
 export const trovaPersone=pp=>persone(pp.flatMap(p=>p.st.map(s=>s.s)));
 const propria=(s,i)=>/\p{Lu}/u.test(s[i]||'');
@@ -25,7 +25,7 @@ export function find(p,parole,off,skip){const hit=new Map,cnt={},voci={};
   if(!off.has('nomi')){const vivi=p.persone.filter(x=>!skip.has(alnum(x)));for(const x of vivi)np.push([wordRe(x),x]);for(const y of new Set(vivi.flatMap(parti)))np.push([wordRe(y),null])}
   for(const st of p.st){for(const r of ws)for(const m of st.f.matchAll(r))add(st,m,'word');
     for(const[r,x]of np)for(const m of st.f.matchAll(r)){const v=st.s.slice(m.index,m.index+m[0].length),e=m.index+m[0].length;if(!propria(st.s,m.index)||/\p{L}/u.test(st.s[m.index-1]||'')||/\p{L}/u.test(st.s[e]||''))continue;m[0]=v;add(st,m,'nomi');if(x)(voci.nomi??=new Map).set(alnum(x),x)}
-    for(const[id,,rs]of CATS)if(!off.has(id))for(const r of rs)for(const m of st.s.matchAll(r))add(st,m,id)}
+    for(const[id,rs]of CATS)if(!off.has(id))for(const r of rs)for(const m of st.s.matchAll(r))add(st,m,id)}
   if(voci.nomi)for(const k of[...voci.nomi.keys()])if(!p.persone.some(x=>alnum(x)===k))voci.nomi.delete(k);
   return{hit,cnt,voci}}
 export function rects(p,ids){const o=[];ids.sort((a,b)=>p.G[a].y0-p.G[b].y0||p.G[a].x0-p.G[b].x0);const L=[];
