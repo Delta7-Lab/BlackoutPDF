@@ -1,0 +1,71 @@
+"""Prove automatiche. Uso: python3 tests/prova.py  (servono reportlab, playwright, pdftotext)"""
+import functools, glob, http.server, os, subprocess, sys, tempfile, threading, time
+from reportlab.pdfgen import canvas
+from playwright.sync_api import sync_playwright
+RADICE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..')); T = tempfile.mkdtemp(); errori = []
+FOTO = os.environ.get('FOTO')
+class H(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript', '.wasm': 'application/wasm'}
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=RADICE)); threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{srv.server_port}/'
+def ok(nome, v, extra=''):
+    print('ok  ' if v else 'NO  ', nome, extra if not v else ''); 
+    if not v: errori.append(nome)
+def doc(f):
+    c = canvas.Canvas(f); c.setTitle('Bolletta Mario Rossi'); c.setAuthor('Mario Rossi'); c.setFont('Helvetica', 12)
+    for i, l in enumerate(['Intestata a Mario Rossi', 'ROSSI MARIO', 'Via Garibaldi 12', '40033 CASALTEST DI PROVA BO', 'Codice fiscale RSSMRA80A01F205X', 'Codice fiscale TRMKWM85A01F205X di Turmani Kwame', 'POD IT001E12345678  Matricola 98A7654', 'IBAN IT60 X054 2811 1010 0000 0123 456', 'anna@example.com  333 1234567', 'Addebito presso UNICREDIT oppure Banca di Bologna', 'Consumi F1  312  298  1305 kWh', 'Totale da pagare 1.234,56', 'in via presuntiva 120 Smc', 'Gentile Cliente, mercato libero']): c.drawString(50, 790 - i * 24, l)
+    c.setFont('Helvetica', 9); t = c.beginText(50, 440); t.setCharSpace(3); t.setHorizScale(80); t.textOut('Cliente ROSSI spaziato'); c.drawText(t)
+    c.saveState(); c.translate(550, 300); c.rotate(90); c.drawString(0, 0, 'Rossi verticale 777'); c.restoreState()
+    c.beginForm('x'); c.drawString(0, 0, 'Modulo Rossi interno'); c.endForm(); c.saveState(); c.translate(200, 380); c.scale(1.5, 1.5); c.doForm('x'); c.restoreState()
+    c.setFillColorRGB(1, 1, 1); c.drawString(50, 200, 'SegretoBianco'); c.setFillColorRGB(0, 0, 0)
+    t = c.beginText(50, 180); t.setTextRenderMode(3); t.textOut('SegretoInvisibile'); c.drawText(t)
+    c.rect(50, 60, 80, 80, fill=1); c.showPage(); c.setPageRotation(90); c.drawString(100, 300, 'Pagina ruotata Rossi fine'); c.showPage(); c.save()
+def fermo(pg):
+    for _ in range(600):
+        if pg.evaluate("!document.querySelector('#lavoro').hidden && !document.querySelector('#lavoro').inert && document.querySelectorAll('.pg canvas').length>0"): return
+        time.sleep(.05)
+    raise SystemExit('Tempo scaduto: ' + pg.inner_text('#stato'))
+def esporta(pg, dest, testo):
+    pg.set_checked('#strato', testo); pg.check('#visto')
+    with pg.expect_download() as d: pg.click('#salva')
+    d.value.save_as(dest); fermo(pg)
+with sync_playwright() as p:
+    b = p.chromium.launch(); cx = b.new_context(viewport={'width': 1360, 'height': 860}); pg = cx.new_page(); log, rete = [], []
+    cx.on('request', lambda r: rete.append(r.url)); pg.on('console', lambda m: log.append(m.text) if m.type in ('error', 'warning') else None); pg.on('pageerror', lambda e: log.append(str(e)))
+    pg.goto(URL); pg.wait_for_timeout(3500)
+    if FOTO: pg.screenshot(path=FOTO + '/1-inizio.png')
+    pg.click('#esempio'); fermo(pg); pg.wait_for_timeout(300)
+    if FOTO: pg.screenshot(path=FOTO + '/2-esempio.png')
+    esporta(pg, T + '/es.pdf', True); x = subprocess.run(['pdftotext', T + '/es.pdf', '-'], capture_output=True, text=True).stdout
+    ok('esempio: dati coperti senza scrivere nulla', not any(w in x for w in ('Rossi', 'ROSSI', 'Mario', 'MARIO', 'Roma', '40100', 'RSSMRA', '1009988776', 'IT001E', '@', '333', 'Banca')), x)
+    ok('esempio: consumi leggibili', all(w in x for w in ('89,30', '31 kWh', 'Dicembre')), x)
+    doc(T + '/in.pdf'); pg.set_input_files('#files', T + '/in.pdf'); pg.wait_for_timeout(1500); fermo(pg)
+    voci = pg.eval_on_selector_all('.voci button', 'e=>e.map(x=>x.textContent)'); print('    trovati:', voci)
+    ok('nome fuori elenco riconosciuto dal codice fiscale', 'Turmani Kwame' in voci)
+    r = pg.query_selector('.pg').bounding_box(); k = r['width'] / 595.28
+    pg.evaluate('scrollTo(0,600)'); r = pg.query_selector('.pg').bounding_box(); n = pg.locator('.bx').count()
+    pg.mouse.move(r['x'] + 45 * k, r['y'] + 700 * k); pg.mouse.down(); pg.mouse.move(r['x'] + 135 * k, r['y'] + 790 * k); pg.mouse.up(); ok('riquadro a mano', pg.locator('.bx').count() == n + 1)
+    esporta(pg, T + '/a.pdf', True); x = subprocess.run(['pdftotext', '-layout', T + '/a.pdf', '-'], capture_output=True, text=True).stdout; raw = open(T + '/a.pdf', 'rb').read()
+    ok('tutti i dati coperti', not any(w.lower() in x.lower() for w in ('Rossi', 'Mario', 'Turmani', 'Kwame', 'Garibaldi', 'CASALTEST', 'RSSMRA', 'TRMKWM', 'IT001E', '98A7654', 'IT60', 'anna@', '1234567', 'unicredit', 'Bologna')), x)
+    ok('testo invisibile escluso', 'Segreto' not in x); ok('niente dati nel file grezzo', b'Rossi' not in raw and b'Mario' not in raw)
+    ok('il resto rimane', all(w in x for w in ('312', '1305 kWh', '1.234,56', 'in via presuntiva 120', 'Gentile Cliente', 'verticale', 'ruotata', 'interno')), x)
+    esporta(pg, T + '/b.pdf', False); ok('senza testo copiabile', not subprocess.run(['pdftotext', T + '/b.pdf', '-'], capture_output=True, text=True).stdout.strip())
+    pg.click('.voci button >> text="Mario Rossi"') if pg.locator('.voci button >> text="Mario Rossi"').count() else None
+    ok('una voce si può togliere', pg.locator('.voci [aria-pressed=false]').count() == 1)
+    ok('solo indirizzi dell\'app', all(u.startswith((URL, 'blob:', 'data:')) for u in rete), [u for u in rete if not u.startswith((URL, 'blob:', 'data:'))]); ok('nessun errore', not log, log)
+    cx.set_offline(True); srv.shutdown(); srv.server_close(); pg.goto(URL); pg.click('#esempio'); fermo(pg); ok('funziona senza internet', pg.locator('.bx').count() > 8); cx.close()
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', srv.server_port), functools.partial(H, directory=RADICE)); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    cx = b.new_context(**{**p.devices['iPhone 13'], 'color_scheme': 'dark'}, service_workers='block'); pg = cx.new_page(); pg.goto(URL); pg.wait_for_timeout(3000)
+    if FOTO: pg.screenshot(path=FOTO + '/3-tel.png')
+    pg.tap('#esempio'); fermo(pg); pg.wait_for_timeout(400); ok('telefono: niente scorrimento laterale', pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+    if FOTO: pg.screenshot(path=FOTO + '/4-tel.png')
+    pg.tap('#apri'); pg.wait_for_timeout(400)
+    if FOTO: pg.screenshot(path=FOTO + '/5-tel.png')
+    pg.tap('#vai'); pg.wait_for_timeout(300)
+    if FOTO: pg.screenshot(path=FOTO + '/7-tel.png')
+    pg.tap('#apri'); pg.wait_for_timeout(400); n = pg.locator('.bx').count(); r = pg.query_selector('.pg').bounding_box(); k = r['width'] / 595.28; pg.touchscreen.tap(r['x'] + 90 * k, r['y'] + 66 * k); pg.wait_for_timeout(200); ok('telefono: tocco su una parola', pg.locator('.bx').count() == n + 1)
+    pg.goto(URL + 'privacy.html'); 
+    if FOTO: pg.screenshot(path=FOTO + '/6-privacy.png')
+    b.close()
+print('\nTUTTO A POSTO' if not errori else f'\n{len(errori)} PROBLEMI'); sys.exit(bool(errori))
