@@ -137,6 +137,11 @@ with sync_playwright() as p:
     cx.on('request', lambda r: rete.append(r.url)); pg.on('console', lambda m: log.append(m.text) if m.type in ('error', 'warning') else None); pg.on('pageerror', lambda e: log.append(str(e)))
     pg.goto(URL); pg.wait_for_timeout(3500)
     if FOTO: pg.screenshot(path=FOTO + '/1-inizio.png')
+    beta = pg.locator('#beta'); ok('beta: scritta, tutto gratis e Pro in arrivo', beta.count() == 1 and all(x in beta.inner_text() for x in ('Beta', 'Everything is free', 'Pro is coming')))
+    ok('beta: niente pulsanti, link o prezzi per la Pro', beta.locator('a,button').count() == 0 and not any(x in pg.inner_text('#inizio') for x in '€$'))
+    pg.click('#lingua'); ok('beta: anche in italiano', beta.count() == 1 and all(x in beta.inner_text() for x in ('Beta', 'Tutto è gratis', 'Pro in arrivo')))
+    if FOTO: pg.screenshot(path=FOTO + '/20-beta-it.png')
+    pg.click('#lingua')
     nomi = set(); larghezze = []
     for _ in range(150):
         nomi.add(pg.evaluate("(b=>b.classList.length===1?b.firstElementChild.textContent:'')(document.querySelector('.barra'))")); pg.wait_for_timeout(60)
@@ -306,6 +311,7 @@ with sync_playwright() as p:
     if FOTO: pg.screenshot(path=FOTO + '/8-due.png')
     pg.check('#visto'); fatti = []; pg.on('download', lambda d: fatti.append(d)); pg.click('#salva'); pg.wait_for_timeout(300); fermo(pg); pg.wait_for_timeout(800)
     ok('due PDF, con il nome originale e «blacked out»', [d.suggested_filename for d in fatti] == ['in - blacked out.pdf', 'bolletta luce e gas di casa gennaio-febbraio 2026 - blacked out.pdf'], [d.suggested_filename for d in fatti]); ok('il nome del file non entra nel PDF', not any(b'gennaio' in open(d.path(), 'rb').read() for d in fatti))
+    apri(pg, 'in.pdf', 'scan.pdf', os.path.basename(lungo)); ok('beta: più di due PDF insieme', pg.locator('#elenco li').count() == 3)
     def nomi_creati(*f):
         apri(pg, *f); pg.check('#visto'); n = len(fatti); pg.click('#salva'); pg.wait_for_timeout(300); fermo(pg); pg.wait_for_timeout(800); return [d.suggested_filename for d in fatti[n:]]
     for prima, dopo in (('Bolletta Mario Rossi marzo.pdf', 'Bolletta marzo - blacked out.pdf'), ('bolletta_kwame_turmani_2026.PDF', 'bolletta_2026 - blacked out.pdf'), ('Rossi.pdf', 'document - blacked out.pdf'), ('RSSMRA80A01F205X luce.pdf', 'luce - blacked out.pdf'), ('Contratto Pallino.v2.pdf', 'Contratto.v2 - blacked out.pdf'), ('luce (Laura Bianchi).pdf', 'luce - blacked out.pdf')):
@@ -315,7 +321,8 @@ with sync_playwright() as p:
     cx.set_offline(True); srv.shutdown(); srv.server_close(); pg.goto(URL); pg.click('#esempio'); fermo(pg); ok('funziona senza internet', pg.locator('.bx').count() > 8); apri(pg, 'scan.pdf'); ok('legge le scansioni senza internet, dopo la prima volta', '3 pages are scans' in pg.inner_text('#stato'), pg.inner_text('#stato')); cx.close()
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', srv.server_port), functools.partial(H, directory=RADICE)); threading.Thread(target=srv.serve_forever, daemon=True).start()
     cx = b.new_context(**{**p.devices['iPhone 13'], 'color_scheme': 'dark'}, service_workers='block'); pg = cx.new_page(); pg.goto(URL); pg.wait_for_timeout(3000)
-    if FOTO: pg.screenshot(path=FOTO + '/3-tel.png')
+    if FOTO: pg.screenshot(path=FOTO + '/3-tel.png', full_page=True)
+    ok('telefono: la scritta Beta si vede intera e i tasti stanno nella prima schermata', pg.evaluate("(()=>{const b=document.querySelector('#beta')?.getBoundingClientRect(),e=document.querySelector('#esempio').getBoundingClientRect();return !!b&&b.left>=0&&b.right<=innerWidth&&e.bottom<=innerHeight})()"))
     ok('telefono: ogni nome sta nello schermo', pg.evaluate("(async()=>{const s=await(await fetch('js/titolo.js')).text(),[n,c]=[...s.matchAll(/= '([^']+)'\\.split/g)].map(m=>m[1].split(' ')),b=document.querySelector('.barra').cloneNode(true);b.className='barra';document.querySelector('h1').append(b);let m=0;for(const x of n)for(const y of c)if((x+' '+y).length<=12){b.firstElementChild.textContent=x+' '+y;m=Math.max(m,b.firstElementChild.getBoundingClientRect().right,b.lastElementChild.getBoundingClientRect().right)}b.remove();return m})()") <= 384)
     pg.tap('#esempio'); fermo(pg); pg.wait_for_timeout(400); ok('telefono: niente scorrimento laterale', pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     if FOTO: pg.screenshot(path=FOTO + '/4-tel.png')
@@ -338,11 +345,11 @@ with sync_playwright() as p:
     straniero(T + '/dito.pdf', ['Mario Rossi', 'Consumi 312 kWh', 'anna@example.com', 'Via Garibaldi 12', 'Totale 89,30 EUR', 'luca@example.com']); pg.set_input_files('#files', T + '/dito.pdf'); pg.wait_for_timeout(1000); fermo(pg)   # righe a 52, 76, 100... punti dall'alto
     n = bx(); ok('dito: documento di prova', n == 4, n); dito(40, 40, 300, 60); ok('dito: senza tasto non toglie niente', bx() == n)
     pg.evaluate('scrollTo(0,0)'); pg.wait_for_timeout(700); pg.tap('#disegna'); pg.wait_for_timeout(400); ok('dito: «Cover» si accende', premuto('#disegna')); dito(320, 60, 420, 110); dito(320, 130, 420, 180); ok('dito: «Cover» disegna ancora', bx() == n + 2, bx())
-    pg.tap('#gomma'); ok('dito: un solo strumento alla volta', premuto('#gomma') and not premuto('#disegna'))
+    pg.wait_for_timeout(600); pg.tap('#gomma'); ok('dito: un solo strumento alla volta', premuto('#gomma') and not premuto('#disegna'))
     rossi = []; dito(330, 50, 400, 190, lambda: (rossi.append(pg.locator('.bx.via').count()), FOTO and pg.screenshot(path=FOTO + '/18-tel-togli.png'))); ok('dito: si vede prima cosa si toglie', rossi == [2], rossi); ok('dito: toglie più riquadri insieme', bx() == n, bx())
     dito(60, 98, 61, 99); pg.wait_for_timeout(600); ok('dito: un tocco toglie un riquadro', bx() == n - 1, bx()); dito(60, 176, 60, 176); ok('dito: un tocco appena fuori prende il riquadro vicino', bx() == n - 2, bx()); dito(300, 300, 300, 300); dito(60, 74, 60, 74); ok('dito: un tocco lontano non cambia niente', bx() == n - 2, bx())
     dito(45, 48, 52, 126); ok('dito: basta sfiorare un riquadro per toglierlo tutto', bx() == 0, bx())
-    pg.tap('#gomma'); ok('dito: tasto spento, la pagina torna a scorrere', not premuto('#gomma') and pg.evaluate("getComputedStyle(document.querySelector('.pg')).touchAction") != 'none')
+    pg.wait_for_timeout(600); pg.tap('#gomma'); ok('dito: tasto spento, la pagina torna a scorrere', not premuto('#gomma') and pg.evaluate("getComputedStyle(document.querySelector('.pg')).touchAction") != 'none')
     for w in (390, 320):
         pg.set_viewport_size({'width': w, 'height': 664})
         for _ in 'it', 'en':
