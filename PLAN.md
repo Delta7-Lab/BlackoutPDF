@@ -15,7 +15,10 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Verifica: una prova nuova che oggi fallisce. Scoprire una parola dopo averla scritta deve continuare a funzionare.
 
 ## Fase 2: documenti stranieri
-- [ ] Fatta
+- [x] Fatta (29 dicembre 2026)
+- Coperti anche indirizzi francesi e spagnoli, codici cliente stranieri e banche estere più note.
+- Un IBAN con cifre sbagliate si copre solo se ha vicino la parola "IBAN".
+- Limite noto: un nome fuori elenco e senza etichetta vicino non viene trovato.
 - Problema, riprodotto: in un documento con dati tedeschi e inglesi non viene coperto niente (nomi, indirizzi, IBAN DE e GB, telefono +44).
 - Obiettivo: IBAN di tutti i paesi con controllo delle cifre, telefoni con prefisso internazionale, etichette "Bill to", "Name", "Rechnung an", nomi comuni inglesi, tedeschi, francesi e spagnoli, indirizzi inglesi e tedeschi.
 - File: `js/nomi.js`, `js/ricerca.js`, `js/lingua.js`, `tests/prova.py`

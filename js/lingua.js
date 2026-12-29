@@ -9,7 +9,7 @@ const T = {
     pagina: 'On the page', mouse: 'Drag to cover QR codes, barcodes and signatures. Click a word to cover it, or a black box to remove it. Drag with the right button to remove every box in an area.', tocco: 'Tap a word to cover it, or a black box to remove it. For QR codes, barcodes and signatures, use “Box”.',
     strato: 'Keep text selectable', strato2: 'On: you can search and copy the text that isn\'t covered. Off: each page is just an image.', aperti: 'Open files', visto: 'I have checked every page', crea: 'Create blacked-out PDF', condividi: 'Save or share',
     pagine: 'PDF pages', strumenti: 'Tools', riquadro: 'Box', esporta: 'Export', rilascia: 'Drop your PDFs here', file: 'Choose PDFs',
-    nomi: 'Names', banche: 'Banks', cf: 'Italian tax code', iban: 'Italian IBAN', mail: 'Email', tel: 'Phone numbers', via: 'Italian addresses', cod: 'Customer, contract, POD and PDR codes', num: 'Numbers with 8 or more digits',
+    nomi: 'Names', banche: 'Banks', cf: 'Italian tax code', iban: 'IBAN', mail: 'Email', tel: 'Phone numbers', via: 'Addresses', cod: 'Customer, contract, POD and PDR codes', num: 'Numbers with 8 or more digits',
     ricopri: 'Cover again', scopri: 'Don\'t cover', togli: 'Remove this box', resta: k => `“${k}” also appears on its own`, copri: 'Cover',
     solopdf: 'Choose at least one PDF file.', leggo: (i, n, f, t) => `Reading page ${i} of ${n}` + (t > 1 ? `, PDF ${f} of ${t}` : ''), titolo: (n, t) => `Page ${n} of ${t}`,
     chiuso: n => `“${n}” is password-protected.`, rotto: n => `“${n}” can't be opened.`, foto: n => n === 1 ? 'One page has no readable text: cover its data by hand.' : `${n} pages have no readable text: cover their data by hand.`,

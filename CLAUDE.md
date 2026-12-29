@@ -9,7 +9,7 @@ App statica in inglese e italiano (niente build, niente framework) che copre per
 
 ## Dove si trova cosa
 - `js/testo.js` posizione di ogni carattere, in ordine del file e in ordine visivo (si cerca in entrambi)
-- `js/ricerca.js` categorie e riquadri; `js/nomi.js` persone (etichette, elenco nomi, controllo col codice fiscale) e banche
+- `js/ricerca.js` categorie e riquadri; `js/nomi.js` persone (etichette, elenco nomi, controllo col codice fiscale) e banche; `js/estero.js` IBAN, telefoni, indirizzi e codici stranieri
 - `js/lingua.js` tutti i testi, in inglese (predefinito) e italiano: aggiungi ogni testo nuovo in entrambe; `js/titolo.js` animazione del titolo
 - `js/app.js` interfaccia; `sw.js` uso senza internet
 - `vendor/pdfjs` copia di pdfjs-dist 6.2.108
@@ -30,6 +30,7 @@ App statica in inglese e italiano (niente build, niente framework) che copre per
 - Sul telefono il clic che segue il tocco cade sul riquadro appena creato: c'è `toccata` in `js/app.js`.
 - `delta7-lab.github.io` è condiviso da più app: in `sw.js` cancella solo le cache di questa.
 - Il testo dei PDF può avere lettere spaziate, ruotate o doppie: si cerca sempre in entrambi gli ordini di lettura.
+- Una parola comune in `NOMI` o `ESTERI` copre testo normale ("Potenza Max Prelevata"): i nomi ambigui vanno in `INCERTI` o `COMUNI`, le parole che non sono cognomi in `NO`.
 - Una modifica unita dopo il Merge della Pull Request non arriva al sito: controlla che sia ancora aperta prima di aggiungere altro.
 
 ## Compact instructions
