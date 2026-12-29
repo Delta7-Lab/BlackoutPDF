@@ -2,7 +2,7 @@
 const T = {
   en: {
     descr: 'Permanently black out personal data in your PDFs. Your files stay on your device.',
-    h1a: 'Black out', h1b: 'before you send that PDF', h1: 'Black out personal data before you send that PDF', gioco: 'Pause or resume the animation',
+    h1a: 'Black out your sensitive data', h1b: 'before you send that PDF', h1: 'Black out your sensitive data before you send that PDF', gioco: 'Pause or resume the animation',
     intro: 'Names, addresses and codes are truly gone from the new file. Your PDF never leaves this device.',
     scegli: 'Choose a PDF', prova: 'Try an example', trascina: 'You can also drop files here.', privacy: 'Privacy', aggiorna: 'Update app', altra: 'Italiano',
     cosa: 'What to cover', altro: 'Other PDF', parole: 'Words to cover', aiuto: 'Type the actual data, one item per line, such as the surname, street or town.', trovati: 'Found automatically',
@@ -25,7 +25,7 @@ const T = {
     senza: ' A word you wanted covered is still visible, so I left out the selectable text. Check the boxes you removed.', errore: 'The PDF couldn\'t be created. Try fewer pages at a time.', cerco: 'Checking for updates' },
   it: {
     descr: 'Copri per sempre i dati personali nei tuoi PDF. I file restano sul tuo dispositivo.',
-    h1a: 'Copri i dati di', h1b: 'prima di inviare un PDF', h1: 'Copri i dati personali prima di inviare un PDF', gioco: 'Ferma o riavvia l\'animazione',
+    h1a: 'Copri i tuoi dati sensibili', h1b: 'prima di inviare un PDF', h1: 'Copri i tuoi dati sensibili prima di inviare un PDF', gioco: 'Ferma o riavvia l\'animazione',
     intro: 'Nomi, indirizzi e codici spariscono davvero dal nuovo file. Il PDF non lascia mai questo dispositivo.',
     scegli: 'Scegli un PDF', prova: 'Prova con un esempio', trascina: 'Puoi anche trascinare qui i file.', privacy: 'Privacy', aggiorna: 'Aggiorna app', altra: 'English',
     cosa: 'Cosa coprire', altro: 'Altro PDF', parole: 'Parole da coprire', aiuto: 'Scrivi il dato vero, uno per riga. Per esempio il cognome, la via o il comune.', trovati: 'Trovati in automatico',

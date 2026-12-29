@@ -70,8 +70,15 @@ with sync_playwright() as p:
     if FOTO: pg.screenshot(path=FOTO + '/1-inizio.png')
     nomi = set(); larghezze = []
     for _ in range(150):
-        nomi.add(pg.evaluate("(b=>b.classList.length===1?b.textContent:'')(document.querySelector('.barra'))")); pg.wait_for_timeout(60)
-    nomi.discard(''); TUTTO and print('    nomi nel titolo:', sorted(nomi)); ok('il nome nel titolo cambia', len(nomi) >= 2)
+        nomi.add(pg.evaluate("(b=>b.classList.length===1?b.firstElementChild.textContent:'')(document.querySelector('.barra'))")); pg.wait_for_timeout(60)
+    nomi.discard(''); TUTTO and print('    nomi nel titolo:', sorted(nomi)); ok('il nome nel titolo cambia', len(nomi) >= 2); ok('nel titolo ci sono anche numeri', pg.evaluate("/^[\\d ]{9}$/.test(document.querySelector('.barra').lastElementChild.textContent)"))
+    fuori = pg.evaluate("""async()=>{const b=document.querySelector('.barra'),r=document.createRange(),fine=performance.now()+13000;let n=0,da=0;
+      while(performance.now()<fine){await new Promise(requestAnimationFrame);if(!b.classList.contains('coperto')){da=0;continue}da||=performance.now();if(performance.now()-da<470)continue;
+        for(const e of b.children){r.selectNodeContents(e);if(r.getBoundingClientRect().right>e.getBoundingClientRect().right+6&&getComputedStyle(e).color!=='rgba(0, 0, 0, 0)')n++}}return n}""")
+    ok('titolo: niente spunta dalle barre', not fuori, fuori)
+    for w in (1024, 1360, 1920):
+        pg.set_viewport_size({'width': w, 'height': 860}); ok(f'titolo: prima riga intera a {w}', pg.evaluate("(e=>e.offsetHeight<1.5*parseFloat(getComputedStyle(e).fontSize)&&document.documentElement.scrollWidth<=innerWidth)(document.querySelector('h1>span'))"))
+    pg.set_viewport_size({'width': 1360, 'height': 860})
     ok('testo selezionabile già attivo', pg.is_checked('#strato'))
     ok('inglese come lingua di partenza', pg.inner_text('.scegli >> nth=0') == 'Choose a PDF'); pg.click('#lingua'); ok('si passa in italiano', pg.inner_text('.scegli >> nth=0') == 'Scegli un PDF' and pg.evaluate('document.documentElement.lang') == 'it')
     ok('nessun testo mancante', pg.evaluate("[...document.querySelectorAll('[data-t]')].every(e=>e.textContent&&e.textContent!=='undefined')")); pg.click('#lingua')
@@ -175,7 +182,7 @@ with sync_playwright() as p:
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', srv.server_port), functools.partial(H, directory=RADICE)); threading.Thread(target=srv.serve_forever, daemon=True).start()
     cx = b.new_context(**{**p.devices['iPhone 13'], 'color_scheme': 'dark'}, service_workers='block'); pg = cx.new_page(); pg.goto(URL); pg.wait_for_timeout(3000)
     if FOTO: pg.screenshot(path=FOTO + '/3-tel.png')
-    ok('telefono: ogni nome sta nello schermo', pg.evaluate("(async()=>{const s=await(await fetch('js/titolo.js')).text(),[n,c]=[...s.matchAll(/= '([^']+)'\\.split/g)].map(m=>m[1].split(' ')),b=document.querySelector('.barra').cloneNode(true);b.className='barra';document.querySelector('h1').append(b);let m=0;for(const x of n)for(const y of c)if((x+' '+y).length<=12){b.firstElementChild.textContent=x+' '+y;m=Math.max(m,b.getBoundingClientRect().right)}b.remove();return m})()") <= 384)
+    ok('telefono: ogni nome sta nello schermo', pg.evaluate("(async()=>{const s=await(await fetch('js/titolo.js')).text(),[n,c]=[...s.matchAll(/= '([^']+)'\\.split/g)].map(m=>m[1].split(' ')),b=document.querySelector('.barra').cloneNode(true);b.className='barra';document.querySelector('h1').append(b);let m=0;for(const x of n)for(const y of c)if((x+' '+y).length<=12){b.firstElementChild.textContent=x+' '+y;m=Math.max(m,b.firstElementChild.getBoundingClientRect().right,b.lastElementChild.getBoundingClientRect().right)}b.remove();return m})()") <= 384)
     pg.tap('#esempio'); fermo(pg); pg.wait_for_timeout(400); ok('telefono: niente scorrimento laterale', pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     if FOTO: pg.screenshot(path=FOTO + '/4-tel.png')
     pg.tap('#apri'); pg.wait_for_timeout(400)
