@@ -27,7 +27,7 @@ def doc(f):
     c.setFillColorRGB(1, 1, 1); c.drawString(50, 200, 'SegretoBianco'); c.setFillColorRGB(0, 0, 0)
     t = c.beginText(50, 180); t.setTextRenderMode(3); t.textOut('SegretoInvisibile'); c.drawText(t)
     c.rect(50, 60, 80, 80, fill=1); c.showPage(); c.setPageRotation(90); c.drawString(100, 300, 'Pagina ruotata Rossi fine'); c.showPage(); c.save()
-# Documenti stranieri, tutti inventati. Per ognuno: righe, cosa deve sparire, cosa deve restare.
+# Documenti stranieri e vie italiane, tutti inventati. Per ognuno: righe, cosa deve sparire, cosa deve restare.
 STRANIERI = {
  'inglese': (['Bill to', 'Oliver Hawthorne', 'Flat 3, 48 Marlowe Street', 'London NW1 6XE', 'Phone: +44 20 7946 0958', 'Mobile 07700 900123', 'IBAN GB82 WEST 1234 5698 7654 32', 'Account number: 55779911', 'Name: Priyanka Thornbury', 'Dear Mr Hawthorne,', 'Contact: Smithers, John', 'Ship to: Emily R. Whitlock, 1200 Maple Avenue, Springfield, IL 62704', 'Invoice date 14 March 2026', 'Peak usage 312 kWh   Off-peak 298 kWh', 'Total due 1,234.56 GBP', 'Customer Service Team', 'Meter reading 12345 on 31 December 2025', 'Payment is due within 30 days', '17 Church Lane', 'Little Wexcombe', 'Wiltshire SN8 3RT', 'Place Your Order', 'Employee: Siobhan Gallagher', 'NO93 8601 1117 947', 'NO93 8601 1117 948'],
    ['Oliver', 'Hawthorne', 'Marlowe', 'London', '6XE', '7946', '900123', 'GB82', 'WEST', '55779911', 'Priyanka', 'Thornbury', 'Smithers', 'Emily', 'Whitlock', 'Maple', 'Springfield', '62704', 'Church', 'Wexcombe', 'Wiltshire', '3RT', 'Siobhan', 'Gallagher', '1117 947'],
@@ -38,6 +38,9 @@ STRANIERI = {
  'francese': (['Facturé à : Jean-Pierre Lefèvre', '12 bis, rue des Lilas', '75011 Paris', 'Tél. 06 12 34 56 78', 'IBAN FR14 2004 1010 0505 0001 3M02 606', 'Numéro de client : 8844221', 'Titulaire : DUBREUIL Camille', 'Madame Kerouanton', 'Date de facture 14 mars 2026', 'Consommation 1 305 kWh', 'Total à payer 1 234,56 EUR', 'Relevé du 31/12/2025', 'Madame, Monsieur'],
    ['Jean', 'Lefèvre', 'Lilas', '75011', 'Paris', '34 56', 'FR14', '3M02', '8844221', 'DUBREUIL', 'Camille', 'Kerouanton'],
    ['14 mars 2026', '1 305 kWh', '1 234,56', '31/12/2025', 'Madame, Monsieur']),
+ 'vie italiane': (['Via dei Mille 27', 'Viale della Repubblica 14/B', "Via dell'Artigianato 3", 'Piazza del Popolo 8', "Corso d'Italia 41", 'Residente in via degli Ulivi 19', 'Via alla Stazione 6', 'Via Garibaldi 12', 'Avviso inviato per via della scadenza 120 giorni', 'Contratto in corso di validità 2026', 'Stima in via del tutto provvisoria 340 Smc'],
+   ['Mille', '27', 'Repubblica', '14/B', 'Artigianato', 'Popolo', 'Italia', '41', 'Ulivi', '19', 'Stazione', 'Garibaldi'],
+   ['Residente in', 'per via della scadenza 120 giorni', 'in corso di validità 2026', 'in via del tutto provvisoria 340 Smc']),
  'spagnolo': (['Titular: Lucía Fernández Arroyo', 'Calle Mayor 15, 3º B', '28013 Madrid', 'Teléfono: 91 234 56 78', 'Móvil +34 612 345 678', 'IBAN ES91 2100 0418 4502 0005 1332', 'Número de cliente: 7733119', 'Estimado Sr. Ibarrola:', 'Javier Ortega Campos', 'Fecha de factura 14 de marzo de 2026', 'Consumo 1.305 kWh', 'Importe total 1.234,56 EUR', 'Lectura 12345 del 31/12/2025', 'Estimado cliente', 'Tfno: 954 010 203', 'DNI: 12345678Z'],
    ['Lucía', 'Fernández', 'Arroyo', 'Calle Mayor', '28013', 'Madrid', '234 56', '612 345', 'ES91', '1332', '7733119', 'Ibarrola', 'Javier', 'Ortega', 'Campos', '010 203', '12345678', '8Z'],
    ['14 de marzo de 2026', '1.305 kWh', '1.234,56', '12345 del 31/12/2025', 'Estimado cliente'])}
