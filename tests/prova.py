@@ -157,6 +157,7 @@ with sync_playwright() as p:
     pg.click('#esempio'); fermo(pg); pg.wait_for_timeout(300)
     if FOTO: pg.screenshot(path=FOTO + '/2-esempio.png')
     ok('elenco corto: solo i dati trovati', pg.locator('#categorie .riga:visible').count() == pg.locator('#categorie .riga:not(.zero):visible').count() and pg.is_visible('#vuote')); n = pg.locator('#categorie .riga:visible').count(); pg.click('#vuote'); ok('elenco corto: un tasto mostra gli altri', pg.locator('#categorie .riga:visible').count() > n); pg.click('#vuote')
+    ok('il tasto destro è spiegato sopra il foglio', 'right mouse button' in pg.inner_text('#consiglio') and pg.is_visible('#consiglio'))
     ok('il totale conta i riquadri', pg.inner_text('#totale').startswith(str(pg.locator('.bx').count()) + ' '), pg.inner_text('#totale'))
     n = pg.locator('.bx').count(); pg.click('#gomma'); r = pg.locator('.bx').first.bounding_box(); pg.mouse.move(r['x'] - 5, r['y'] - 5); pg.mouse.down(); pg.mouse.move(r['x'] + 9, r['y'] + 9, steps=4); pg.mouse.up(); ok('mouse: «Remove» toglie trascinando', pg.locator('.bx').count() == n - 1); pg.click('#disegna'); ok('mouse: «Cover» torna acceso', pg.get_attribute('#disegna', 'aria-pressed') == 'true' and not pg.evaluate("document.body.className")); pg.reload(); pg.click('#esempio'); fermo(pg); pg.wait_for_timeout(300)
     esporta(pg, T + '/es.pdf', True); x = subprocess.run(['pdftotext', T + '/es.pdf', '-'], capture_output=True, text=True).stdout
