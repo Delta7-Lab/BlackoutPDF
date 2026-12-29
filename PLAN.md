@@ -74,7 +74,7 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Attenzione: il codice è pubblico e gira tutto nel browser, quindi un limite si può aggirare.
 
 ## Errori noti, da correggere
-- «Via 4 Novembre 12» resta visibile: dopo «Via» la ricerca non accetta un numero. Trovato il 29 dicembre 2026 correggendo «Via dei Mille 27» (ora coperta, con la sua prova).
+- Nessuno.
 
 ## Idee non decise
 - Annulla e ripeti

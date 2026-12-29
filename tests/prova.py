@@ -43,6 +43,9 @@ STRANIERI = {
  'vie italiane': (['Via dei Mille 27', 'Viale della Repubblica 14/B', "Via dell'Artigianato 3", 'Piazza del Popolo 8', "Corso d'Italia 41", 'Residente in via degli Ulivi 19', 'Via alla Stazione 6', 'Via Garibaldi 12', 'Avviso inviato per via della scadenza 120 giorni', 'Contratto in corso di validità 2026', 'Stima in via del tutto provvisoria 340 Smc'],
    ['Mille', '27', 'Repubblica', '14/B', 'Artigianato', 'Popolo', 'Italia', '41', 'Ulivi', '19', 'Stazione', 'Garibaldi'],
    ['Residente in', 'per via della scadenza 120 giorni', 'in corso di validità 2026', 'in via del tutto provvisoria 340 Smc']),
+ 'vie con un numero nel nome': (['Via 4 Novembre 12', 'Piazza 1° Maggio 5', 'Viale XXV Aprile 61', 'VIA 25 APRILE 33/A', 'Residente in via 2 giugno, 48', 'Corso 5 Giornate 77', 'Via 24 Maggio n. 86', 'Inviato via 3 canali diversi 120', 'Contratto in corso 4 novembre 2026', 'Corso 10 marzo 2026', 'Ricevuto via 7 Smc 340'],
+   ['Novembre 12', 'Maggio', 'XXV', '61', 'APRILE', '33/A', 'giugno', '48', 'Giornate', '77', '86'],
+   ['Residente in', 'via 3 canali diversi 120', 'in corso 4 novembre 2026', 'Corso 10 marzo 2026', 'via 7 Smc 340']),
  'spagnolo': (['Titular: Lucía Fernández Arroyo', 'Calle Mayor 15, 3º B', '28013 Madrid', 'Teléfono: 91 234 56 78', 'Móvil +34 612 345 678', 'IBAN ES91 2100 0418 4502 0005 1332', 'Número de cliente: 7733119', 'Estimado Sr. Ibarrola:', 'Javier Ortega Campos', 'Fecha de factura 14 de marzo de 2026', 'Consumo 1.305 kWh', 'Importe total 1.234,56 EUR', 'Lectura 12345 del 31/12/2025', 'Estimado cliente', 'Tfno: 954 010 203', 'DNI: 12345678Z'],
    ['Lucía', 'Fernández', 'Arroyo', 'Calle Mayor', '28013', 'Madrid', '234 56', '612 345', 'ES91', '1332', '7733119', 'Ibarrola', 'Javier', 'Ortega', 'Campos', '010 203', '12345678', '8Z'],
    ['14 de marzo de 2026', '1.305 kWh', '1.234,56', '12345 del 31/12/2025', 'Estimado cliente'])}
