@@ -14,6 +14,7 @@ App statica in inglese e italiano (niente build, niente framework) che copre per
 - `js/tipi.js` tipi di documento, etichette per tipo e ricerca di ciò che le segue; `js/memoria.js` regole e parole salvate sul dispositivo
 - `js/lingua.js` tutti i testi, in inglese (predefinito) e italiano: aggiungi ogni testo nuovo in entrambe; `js/titolo.js` animazione del titolo
 - `js/scansioni.js` pagine che sono immagini: quali leggere e come diventano caratteri; `js/lettore.js` motore OCR in un processo a parte (sfondo, raddrizzamento, doppia lettura)
+- `js/codici.js` posizione di QR e codici a barre, trovati dalla forma e mai letti
 - `js/app.js` interfaccia; `sw.js` uso senza internet
 - `vendor/pdfjs` copia di pdfjs-dist 6.2.108; `vendor/ocr` motore e lingue di Tesseract, origine in `LEGGIMI.txt`: si scaricano solo alla prima scansione, mai in `BASE`
 
@@ -36,6 +37,7 @@ App statica in inglese e italiano (niente build, niente framework) che copre per
 - Una parola comune in `NOMI` o `ESTERI` copre testo normale ("Potenza Max Prelevata"): i nomi ambigui vanno in `INCERTI` o `COMUNI`, le parole che non sono cognomi in `NO`.
 - Nelle scansioni la posizione delle singole lettere è stimata e può arrivare in disordine: si copre sempre la parola intera (`p.scansione`). `p.G` è la posizione sulla pagina, `p.L` la stessa come se il foglio fosse dritto e serve solo a leggere le righe.
 - Una scansione scambia lettere e cifre (0 e O, 1 e I): le ricerche tolleranti sono in `SCANSIONE` e `SIMILI` in `js/ricerca.js`.
+- Un pezzo di codice a barre rimasto fuori dal riquadro si legge ancora: la prova controlla i pixel del nuovo PDF, non il numero di riquadri.
 - La CSP di `js/lettore.js` sta in `firebase.json`: un processo a parte non eredita quella di `index.html`.
 - Una modifica unita dopo il Merge della Pull Request non arriva al sito: controlla che sia ancora aperta prima di aggiungere altro.
 

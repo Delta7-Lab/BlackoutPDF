@@ -1,4 +1,4 @@
-import {getLib, open, paint, vista} from './libreria.js';
+import {getLib, open, paint, grigi, vista} from './libreria.js';
 import {glyphs, streams} from './testo.js';
 import {CATS, find, rects, covered, trovaPersone, fold, alnum, wordRe, propria} from './ricerca.js';
 import {build} from './nuovo-pdf.js';
@@ -7,6 +7,7 @@ import {avvia} from './titolo.js';
 import {TIPI, IN_PIU, datiDi, accesa, riconosci, regole, regola, dopo} from './tipi.js';
 import * as memoria from './memoria.js';
 import {daLeggere, lettore} from './scansioni.js';
+import {trova, conNumero} from './codici.js';
 
 const $ = i => document.getElementById(i), nuovo = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 let docs = [], pages = [], occupato = false, pronti = [], attesa;
@@ -52,7 +53,8 @@ function aggiorna() {
     for (const k in r.cnt) tot[k] = (tot[k] || 0) + r.cnt[k];
     for (const k in r.voci) for (const [a, b] of r.voci[k]) (voci[k] ??= new Map).set(a, b);
     for (const i of p.on) r.hit.set(i, 'word');
-    p.box = [...rects(p, [...r.hit.keys()].filter(i => !p.off.has(i) || riprese.has(i))), ...p.man];
+    const codici = off.has('qr') ? [] : p.codici.filter(b => !b.via); if (codici.length) tot.qr = (tot.qr || 0) + codici.length;
+    p.box = [...rects(p, [...r.hit.keys()].filter(i => !p.off.has(i) || riprese.has(i))), ...codici, ...p.man];
     for (const b of p.box) if (b.ids) b.cats = new Set(b.ids.map(i => r.hit.get(i)));
     disegna(p);
   }
@@ -70,7 +72,7 @@ function aggiorna() {
 
 /* ---- Dati aggiunti da chi usa l'app e memoria del dispositivo ---- */
 const nomeTipo = t => tr('t_' + t);
-function scegliCategorie() { const s = $('dove'), era = s.value; s.textContent = ''; for (const id of memoria.TUTTE) if (conCategoria(id).length) s.append(new Option(tr(id), id)); s.value = [...s.options].some(o => o.value === era) ? era : 'cod'; }
+function scegliCategorie() { const s = $('dove'), era = s.value; s.textContent = ''; for (const id of memoria.TUTTE) if (id !== 'qr' && conCategoria(id).length) s.append(new Option(tr(id), id)); s.value = [...s.options].some(o => o.value === era) ? era : 'cod'; }
 // Un'etichetta con dentro un dato non si salva: le regole devono restare senza dati veri.
 const sembraDato = e => /\d{3}|@/.test(e) || CATS.some(([, rs]) => rs.some(r => typeof r === 'function' ? !r(e).next().done : e.search(new RegExp(r.source, r.flags)) >= 0)) || pages.some(p => p.persone.some(x => [...fold(e).matchAll(wordRe(x))].length || x.split(' ').some(y => y.length > 3 && alnum(y) === alnum(e))));
 $('aggiungi').onsubmit = ev => {
@@ -103,8 +105,8 @@ const posto = (e, p, b) => Object.assign(e.style, { left: b.x0 / p.W * 100 + '%'
 let toccata = -1e4;  // sui telefoni il clic che segue il tocco cadrebbe sul riquadro appena creato
 function disegna(p) {
   p.el.querySelectorAll('.bx').forEach(e => e.remove());
-  for (const b of p.box) { const e = b.el = nuovo('button', 'bx'); e.title = tr('togli'); e.setAttribute('aria-label', tr('togli')); posto(e, p, b);
-    e.onclick = () => { if (performance.now() - toccata < 500) return; if (b.ids) scopriLettere(p, b.ids); else p.man = p.man.filter(x => x !== b); aggiorna(); }; p.el.append(e); }
+  for (const b of p.box) { const e = b.el = nuovo('button', b.codice ? 'bx codice' : 'bx'); e.title = tr('togli'); e.setAttribute('aria-label', tr('togli')); posto(e, p, b);
+    e.onclick = () => { if (performance.now() - toccata < 500) return; if (b.ids) scopriLettere(p, b.ids); else if (b.codice) b.via = true; else p.man = p.man.filter(x => x !== b); aggiorna(); }; p.el.append(e); }
 }
 
 /* ---- Mouse e tocco sulla pagina ---- */
@@ -116,7 +118,7 @@ function collega(p) {
   // Tasto destro (o Ctrl+clic su Mac): scopre ciò che sta nel riquadro. Del testo scopre solo le lettere al suo interno.
   const dentro = (b, i) => { const g = p.G[i], x = (g.x0 + g.x1) / 2, y = (g.y0 + g.y1) / 2; return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1; };
   const tocca = (r, b) => b.ids ? b.ids.some(i => dentro(r, i)) : r.x0 < b.x1 && r.x1 > b.x0 && r.y0 < b.y1 && r.y1 > b.y0;
-  const scopri = r => { for (const b of p.box) if (b.ids) scopriLettere(p, b.ids.filter(i => dentro(r, i))); p.man = p.man.filter(b => !tocca(r, b)); aggiorna(); };
+  const scopri = r => { for (const b of p.box) if (b.ids) scopriLettere(p, b.ids.filter(i => dentro(r, i))); p.man = p.man.filter(b => !tocca(r, b)); p.codici.forEach(b => { if (tocca(r, b)) b.via = true; }); aggiorna(); };
   p.el.oncontextmenu = e => e.preventDefault();
   p.el.onpointerdown = e => { const matita = document.body.classList.contains('disegna'); togli = e.button === 2 || (e.button === 0 && e.ctrlKey);
     if (occupato || s || (e.button && !togli) || !e.isPrimary || (e.target.classList.contains('bx') && !matita && !togli)) return; s = qui(e);
@@ -160,6 +162,10 @@ function corrente() {  // segna il file della pagina che stai guardando
 addEventListener('scroll', corrente, { passive: true });
 
 /* ---- Apertura dei file ---- */
+async function cercaCodici(page, giro, vp, G) {
+  const f = await grigi(page, Math.min(200 / 72, Math.sqrt(5e6 / (vp.width * vp.height))), giro);
+  return trova(f).map(q => ({ ...conNumero(q, G), codice: true, cats: new Set(['qr']) }));
+}
 async function carica(files) {
   files = [...files].filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)); if (!files.length) return stato(tr('solopdf'), 5000); if (occupato) return;
   occupato = true; $('visto').checked = false; $('salva').disabled = true; $('lavoro').inert = true; vicine.disconnect(); docs.forEach(d => d.task.destroy()); docs = []; pages = []; skip.clear(); tolte.clear(); $('pagine').textContent = ''; $('aggiunta').textContent = '';
@@ -179,8 +185,8 @@ async function carica(files) {
           } catch (x) { if (!perche) { console.warn(x.message); perche = 'nolettore'; } }
           if (r === undefined) saltate++;   // null invece è una pagina bianca: niente da coprire
         }
-        const st = streams(L); st.forEach(s => s.f = fold(s.s));
-        mie.push({ page, giro, scansione, W: vp.width, H: vp.height, G, L, st, on: new Set, off: new Map, man: [], box: [], doc: docs.length, n: i });
+        const codici = await cercaCodici(page, giro, vp, G), st = streams(L); st.forEach(s => s.f = fold(s.s));
+        mie.push({ page, giro, scansione, W: vp.width, H: vp.height, G, L, st, on: new Set, off: new Map, man: [], box: [], codici, doc: docs.length, n: i });
       }
       const chi = trovaPersone(mie); D.nome = f.name; D.tipo = riconosci(mie); docs.push(D);
       for (const p of mie) { p.persone = chi; p.el = nuovo('div', 'pg'); p.el.style.aspectRatio = p.W + '/' + p.H;

@@ -49,14 +49,18 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Verifica: una pagina scansionata inventata con nome e codice fiscale coperti; nessuna richiesta fuori dal sito.
 
 ## Fase 4: QR e codici a barre
-- [ ] Fatta
-- Obiettivo: trovarli e coprirli da soli. Oggi si coprono a mano.
+- [x] Fatta (29 dicembre 2026)
+- L'app li trova dalla forma, senza leggerli: nessuna libreria nuova da scaricare. Categoria «QR e codici a barre», si spegne come le altre; un clic su un riquadro scopre quel codice.
+- Trova: QR, Data Matrix, codici a barre dritti o storti fino a 15 gradi, di lato, e quelli a più righe (PDF417). Copre anche il numero stampato accanto alle barre.
+- Provato su 142 pagine senza codici: nessun falso allarme. Su 240 codici inventati, stampati male e storti: trovati 235.
+- Limite noto: possono sfuggire i codici a barre alti meno di 3 mm, quelli in diagonale e i Data Matrix con quadratini minuscoli.
+- File: `js/codici.js` (nuovo), `js/libreria.js`, `js/scansioni.js`, `js/ricerca.js`, `js/app.js`, `js/lingua.js`, `sw.js`, `tests/prova.py`
 - Verifica: QR e codice a barre inventati coperti; loghi e grafici no.
 
 ## Fase 5: telefono
 - [ ] Fatta
 - Obiettivo: togliere più riquadri insieme anche col dito, e prova su un iPhone vero.
-- Da provare sull'iPhone di Alessandro: aprire una scansione (Fase 3), non ancora fatto al 29 dicembre 2026.
+- Scansione aperta sull'iPhone di Alessandro (Fase 3): ha funzionato tutto (29 dicembre 2026).
 - File: `index.html`, `js/app.js`, `js/lingua.js`
 - Verifica: prova automatica sul telefono simulato, poi conferma di Alessandro sul suo iPhone.
 

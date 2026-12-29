@@ -12,6 +12,12 @@ export async function open(data) {
 }
 /** giro: gradi da aggiungere alle pagine scansionate di traverso. */
 export const vista = (page, scale, giro = 0) => page.getViewport({ scale, rotation: (page.rotate + giro) % 360 });
+/** La pagina in grigi, k = pixel per punto. */
+export async function grigi(page, k, giro) {
+  const c = await paint(page, k, giro), w = c.width, h = c.height, p = c.getContext('2d').getImageData(0, 0, w, h).data, d = new Uint8Array(w * h); c.width = 0;
+  for (let i = 0, j = 0; j < d.length; i += 4, j++) d[j] = (p[i] * 77 + p[i + 1] * 150 + p[i + 2] * 29) >> 8;
+  return { d, w, h, k };
+}
 export async function paint(page, scale, giro) {
   const vp = vista(page, scale, giro), c = document.createElement('canvas');
   c.width = Math.round(vp.width); c.height = Math.round(vp.height);
