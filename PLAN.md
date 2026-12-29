@@ -56,6 +56,7 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 ## Fase 5: telefono
 - [ ] Fatta
 - Obiettivo: togliere più riquadri insieme anche col dito, e prova su un iPhone vero.
+- Da provare sull'iPhone di Alessandro: aprire una scansione (Fase 3), non ancora fatto al 29 dicembre 2026.
 - File: `index.html`, `js/app.js`, `js/lingua.js`
 - Verifica: prova automatica sul telefono simulato, poi conferma di Alessandro sul suo iPhone.
 
@@ -68,7 +69,7 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Attenzione: il codice è pubblico e gira tutto nel browser, quindi un limite si può aggirare.
 
 ## Errori noti, da correggere
-- «Via dei Mille 27» resta visibile, anche nei PDF normali: dopo «Via» la ricerca vuole una maiuscola (`via` in `js/ricerca.js`). Trovato il 29 dicembre 2026 durante la Fase 3.
+- «Via 4 Novembre 12» resta visibile: dopo «Via» la ricerca non accetta un numero. Trovato il 29 dicembre 2026 correggendo «Via dei Mille 27» (ora coperta, con la sua prova).
 
 ## Idee non decise
 - Annulla e ripeti

@@ -17,7 +17,8 @@ export const CATS=[
  ['iban',[/(?<![A-Z0-9])IT ?\d{2} ?[A-Z](?: ?\d){10}(?: ?[0-9A-Z]){12}(?![A-Z0-9])/gi,iban]],
  ['mail',[/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g]],
  ['tel',[/(?:\+39|(?<!\d)0039)[ .\/-]?\d(?:[ .\/-]?\d){7,10}(?!\d)|(?<!\d)3\d{2}[ .\/-]?\d{6,7}(?!\d)/g,...TEL]],
- ['via',[/(?<![\p{L}])(?:Via|Viale|Piazza|Piazzale|Corso|Largo|Vicolo|Strada|VIA|VIALE|PIAZZA|PIAZZALE|CORSO|LARGO|VICOLO|STRADA|via|viale|piazza)[ ]+(?=[A-ZÀ-Ý])[^\d\n]{2,40}\d{1,4}(?:[ ]?\/?[A-Za-z](?![\p{L}]))?/gu,/(?<![\d.,])\d{5}[ ]+(?!KWH|SMC|EUR)[A-ZÀ-Ý][\p{L}']+(?:[ ][\p{L}']+){0,4}[ ]*\(?[A-Z]{2}\)?(?![\p{L}])/gu,...VIE]],
+ // La preposizione minuscola è ammessa solo se poi c'è una maiuscola: "Via dei Mille 27" sì, "in via del tutto" no.
+ ['via',[/(?<![\p{L}])(?:Via|Viale|Piazza|Piazzale|Corso|Largo|Vicolo|Strada|VIA|VIALE|PIAZZA|PIAZZALE|CORSO|LARGO|VICOLO|STRADA|via|viale|piazza)[ ]+(?=(?:(?:d(?:i|a|al|ei|el|egli|ella|ello|elle)|a[il]?|agli|all[ae]|allo)[ ]+|(?:d|dell|all)['’][ ]?)?[A-ZÀ-Ý])[^\d\n]{2,40}\d{1,4}(?:[ ]?\/?[A-Za-z](?![\p{L}]))?/gu,/(?<![\d.,])\d{5}[ ]+(?!KWH|SMC|EUR)[A-ZÀ-Ý][\p{L}']+(?:[ ][\p{L}']+){0,4}[ ]*\(?[A-Z]{2}\)?(?![\p{L}])/gu,...VIE]],
  ['cod',[new RegExp('(?<=(?:'+LAB+')[ :n.°]*)(?=[A-Z\\/-]*\\d)[A-Z0-9][A-Z0-9\\/-]{3,}','gi'),/(?<![A-Z0-9])IT ?\d{3} ?E(?: ?[0-9A-Z]){8,9}(?![A-Z0-9])/gi,...CODICI]],
  ['num',[/\d{8,}/g]],
  ['nascita',[]],
