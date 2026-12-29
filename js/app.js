@@ -1,6 +1,6 @@
 import {getLib, open, paint} from './libreria.js';
 import {glyphs, streams} from './testo.js';
-import {CATS, find, rects, covered, trovaPersone, fold, alnum, wordRe} from './ricerca.js';
+import {CATS, find, rects, covered, trovaPersone, fold, alnum, wordRe, propria} from './ricerca.js';
 import {build} from './nuovo-pdf.js';
 import {t as tr, lingua, traduci, cambia} from './lingua.js';
 import {avvia} from './titolo.js';
@@ -157,8 +157,8 @@ $('disegna').onclick = () => { const s = document.body.classList.toggle('disegna
 $('visto').onchange = () => $('salva').disabled = !$('visto').checked || !pages.length || occupato;
 $('strato').onchange = () => { $('esito').textContent = ''; $('condividi').hidden = true; };
 async function verifica(blob) {  // riapre il file creato e cerca di nuovo le parole e i nomi
-  const D = await open(new Uint8Array(await blob.arrayBuffer())), cerca = [...parole(), ...(off.has('nomi') ? [] : pages.flatMap(p => p.persone).filter(x => !skip.has(alnum(x))))].map(wordRe).filter(Boolean); let n = 0;
-  for (let i = 1; i <= D.d.numPages; i++) for (const s of streams(await glyphs(await D.d.getPage(i)))) { const f = fold(s.s); for (const r of cerca) n += [...f.matchAll(r)].length; }
+  const D = await open(new Uint8Array(await blob.arrayBuffer())), re = a => [...new Set(a)].map(wordRe).filter(Boolean), cerca = re(parole()), chi = re(off.has('nomi') ? [] : pages.flatMap(p => p.persone).filter(x => !skip.has(alnum(x)))); let n = 0;
+  for (let i = 1; i <= D.d.numPages; i++) for (const s of streams(await glyphs(await D.d.getPage(i)))) { const f = fold(s.s); for (const r of cerca) n += [...f.matchAll(r)].length; for (const r of chi) n += [...f.matchAll(r)].filter(m => propria(s.s, m.index, m.index + m[0].length)).length; }
   D.task.destroy(); return n;
 }
 const scarica = f => { const a = nuovo('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };

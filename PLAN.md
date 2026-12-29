@@ -15,7 +15,10 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Verifica: una prova nuova che oggi fallisce. Scoprire una parola dopo averla scritta deve continuare a funzionare.
 
 ## Fase 2: documenti stranieri
-- [ ] Fatta
+- [x] Fatta (29 dicembre 2026)
+- Coperti anche indirizzi francesi e spagnoli, codici cliente stranieri e banche estere più note.
+- Un IBAN con cifre sbagliate si copre solo se ha vicino la parola "IBAN".
+- Limite noto: un nome fuori elenco e senza etichetta vicino non viene trovato.
 - Problema, riprodotto: in un documento con dati tedeschi e inglesi non viene coperto niente (nomi, indirizzi, IBAN DE e GB, telefono +44).
 - Obiettivo: IBAN di tutti i paesi con controllo delle cifre, telefoni con prefisso internazionale, etichette "Bill to", "Name", "Rechnung an", nomi comuni inglesi, tedeschi, francesi e spagnoli, indirizzi inglesi e tedeschi.
 - File: `js/nomi.js`, `js/ricerca.js`, `js/lingua.js`, `tests/prova.py`
@@ -39,6 +42,23 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - File: `index.html`, `js/app.js`, `js/lingua.js`
 - Verifica: prova automatica sul telefono simulato, poi conferma di Alessandro sul suo iPhone.
 
+## Fase 6: tipi di documento e dati da coprire salvati
+- [ ] Fatta
+- Richiesta di Alessandro (29 dicembre 2026): l'app distingue il tipo di documento (per esempio bolletta, fattura, busta paga), propone da sola l'elenco dei dati da coprire per quel tipo e permette di aggiungerne altri alle categorie se non vengono trovati. Le modifiche si salvano.
+- Proposta: tipo riconosciuto dalle parole del documento, sempre sul dispositivo, e correggibile con un menu.
+- Da decidere con Alessandro: cosa si salva. Proposta: le regole ("copri ciò che segue Numero cliente") sempre; i dati veri (un cognome) solo se lo si sceglie, con un tasto per cancellare tutto.
+- Attenzione: `delta7-lab.github.io` è condiviso, quindi le altre app dello stesso indirizzo possono leggere ciò che si salva nel browser. Prima di salvare dati veri serve un indirizzo solo per questa app.
+- File: `js/tipi.js` (nuovo), `js/ricerca.js`, `js/app.js`, `js/lingua.js`, `index.html`, `sw.js`, pagine privacy, `tests/prova.py`
+- Verifica: un documento inventato per tipo riconosciuto; una voce aggiunta resta dopo la ricarica e copre un secondo documento; "cancella tutto" non lascia niente.
+
+## Fase 7: beta pubblica, versione gratuita e Pro
+- [ ] Fatta
+- Deciso da Alessandro (29 dicembre 2026): l'app ora è una beta pubblica; rilascio definitivo in primavera 2027, forse a pagamento.
+- Ipotesi di Alessandro: PDF aperti insieme, massimo 2 nella gratuita, illimitati nella Pro.
+- Proposta: durante la beta tutto gratis, con la scritta "Beta". Ricerca automatica e cancellazione vera restano sempre gratuite.
+- Da decidere: prezzo, pagamento, attivazione, cosa altro va nella Pro. La regola "nessun dato esce dal dispositivo" vale anche per la Pro.
+- Attenzione: il codice è pubblico e gira tutto nel browser, quindi un limite si può aggirare.
+
 ## Idee non decise
 - Annulla e ripeti
-- Ricordare le parole da coprire tra un file e l'altro: oggi si dimenticano per scelta
+- Ricordare le parole da coprire tra un file e l'altro: oggi si dimenticano per scelta (vedi Fase 6)
