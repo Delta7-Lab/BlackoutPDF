@@ -1,11 +1,11 @@
 # BlackoutPDF
-App statica in inglese e italiano (niente build, niente framework) che copre per sempre i dati personali nei PDF. GitHub Pages dal ramo `main`, e Firebase Hosting (progetto `blackout-pdf`) con `.github/workflows/pubblica.yml`.
+App statica in inglese e italiano (niente build, niente framework) che copre per sempre i dati personali nei PDF. Sito: https://blackout-pdf.web.app, su Firebase Hosting (progetto `blackout-pdf`). A ogni Merge su `main` lo pubblica `.github/workflows/pubblica.yml`.
 
 ## Regole che non si toccano
 - Nessun dato esce dal dispositivo: niente servizi esterni, statistiche, CDN o font remoti. La CSP in `index.html` lo impone, non allargarla.
 - Il nuovo PDF si costruisce da zero (`js/nuovo-pdf.js`), mai modificando l'originale: nell'originale resterebbero tracce.
 - Il testo copiabile contiene solo caratteri visibili e non coperti. Dopo la creazione il file viene riletto: se una parola è rimasta, si esclude il testo.
-- Si salvano solo regole (etichette). Dati veri solo se lo chiede chi usa l'app e solo su `blackout-pdf.web.app`: in `delta7-lab.github.io` li leggerebbero le altre app.
+- Si salvano solo regole (etichette). Dati veri solo se lo chiede chi usa l'app e solo su `blackout-pdf.web.app`, indirizzo usato da questa app sola (`js/memoria.js`).
 - Mai PDF veri, nomi o codici reali nella repository o nelle prove. `esempio.pdf` ed `example.pdf` sono inventati (`tests/crea_esempio.py`).
 
 ## Dove si trova cosa
@@ -30,7 +30,7 @@ App statica in inglese e italiano (niente build, niente framework) che copre per
 
 ## Trappole già incontrate
 - Sul telefono il clic che segue il tocco cade sul riquadro appena creato: c'è `toccata` in `js/app.js`.
-- `delta7-lab.github.io` è condiviso da più app: in `sw.js` cancella solo le cache di questa.
+- Il vecchio indirizzo `delta7-lab.github.io/BlackoutPDF/` è chiuso: il rimando al nuovo sta nella repository della vetrina, cartella `BlackoutPDF`.
 - Il testo dei PDF può avere lettere spaziate, ruotate o doppie: si cerca sempre in entrambi gli ordini di lettura.
 - Una parola comune in `NOMI` o `ESTERI` copre testo normale ("Potenza Max Prelevata"): i nomi ambigui vanno in `INCERTI` o `COMUNI`, le parole che non sono cognomi in `NO`.
 - Una modifica unita dopo il Merge della Pull Request non arriva al sito: controlla che sia ancora aperta prima di aggiungere altro.
