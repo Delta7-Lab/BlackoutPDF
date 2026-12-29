@@ -351,6 +351,15 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 390, 'height': 664})
     pg.route('**/vendor/ocr/*.traineddata.gz', lambda r: None); pg.goto(URL); pg.set_input_files('#files', T + '/scan.pdf'); pg.wait_for_selector('#ferma', state='visible'); pg.wait_for_function('() => /scan/.test(document.querySelector("#stato").textContent)'); r = pg.query_selector('#avviso').bounding_box(); ok('telefono: l\'avviso di lettura sta nello schermo', r['x'] >= 0 and r['x'] + r['width'] <= 390 and r['y'] + r['height'] <= 664, r)
     if FOTO: pg.screenshot(path=FOTO + '/17-tel-lettura.png')
+    # Le code di g, p e @ non devono spuntare: ogni riquadro, coi pixel attorno, è un rettangolo pieno
+    def spuntano(righe):  # righe: pixel scuri di ogni riga dell'immagine. Conta quelle con inchiostro ma senza riquadro
+        n = 0; gruppo = []
+        for r in righe + [0]:
+            if r: gruppo.append(r)
+            elif gruppo: n += sum(x < max(gruppo) * .97 for x in gruppo); gruppo = []
+        return n
+    straniero(T + '/code.pdf', [f'gjpqybdf{i}@example.com' for i in range(20)]); pg.unroute_all(behavior='ignoreErrors'); pg.goto(URL); pg.set_input_files('#files', T + '/code.pdf'); pg.wait_for_timeout(1000); fermo(pg); pg.wait_for_timeout(500); r = pg.query_selector('.pg').bounding_box()
+    pg.screenshot(path=T + '/code.png', clip={'x': r['x'], 'y': r['y'], 'width': r['width'], 'height': 330}); im = Image.open(T + '/code.png').convert('L'); d = im.tobytes(); x = spuntano([sum(v < 140 for v in d[y * im.width:(y + 1) * im.width]) for y in range(im.height)]); ok('telefono: le code delle lettere restano sotto il riquadro', pg.locator('.bx').count() == 20 and not x, x)
     cx3 = b.new_context(viewport={'width': 1180, 'height': 820}, has_touch=True, is_mobile=True, service_workers='block'); p3 = cx3.new_page(); p3.goto(URL); p3.tap('#esempio'); fermo(p3); p3.wait_for_timeout(300); n = p3.locator('.bx').count(); p3.tap('#gomma'); r = p3.locator('.bx').first.bounding_box(); p3.touchscreen.tap(r['x'] + 5, r['y'] + 5); p3.wait_for_timeout(200)
     ok('tablet: «Cover» e «Remove» ci sono e funzionano', p3.is_visible('#disegna') and p3.locator('.bx').count() == n - 1); cx3.close()
     pg.unroute_all(behavior='ignoreErrors'); pg.goto(URL + 'privacy.html')
