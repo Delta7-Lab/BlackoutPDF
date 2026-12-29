@@ -22,14 +22,24 @@ for (const [id] of CATS) {
 const mostra = f => { for (const p of pages) p.box.forEach(b => b.el?.classList.toggle('mostra', !!f(b))); };
 
 /* ---- Calcolo dei riquadri ---- */
+// p.off: lettera scoperta a mano -> parole già scritte in quel momento. Una parola scritta dopo vince e la ricopre.
+const scritte = () => new Set(parole().map(alnum));
+function scopriLettere(p, ids) { const s = scritte(); for (const i of ids) { p.off.set(i, new Set(s)); p.on.delete(i); } }
+function ricoperte(p) {
+  const r = new Set, ora = scritte(); if (!p.off.size) return r;
+  for (const s of p.off.values()) for (const k of s) if (!ora.has(k)) s.delete(k);   // tolta dall'elenco: se la riscrivi conta come nuova
+  for (const w of parole()) { const k = alnum(w), re = wordRe(w); if (re) for (const { f, m } of p.st) for (const x of f.matchAll(re))
+    for (let j = x.index; j < x.index + x[0].length; j++) if (p.off.has(m[j]) && !p.off.get(m[j]).has(k)) r.add(m[j]); }
+  return r;
+}
 function aggiorna() {
   const tot = {}, voci = {};
   for (const p of pages) {
-    const r = find(p, parole(), off, skip);
+    const r = find(p, parole(), off, skip), riprese = ricoperte(p);
     for (const k in r.cnt) tot[k] = (tot[k] || 0) + r.cnt[k];
     for (const k in r.voci) for (const [a, b] of r.voci[k]) (voci[k] ??= new Map).set(a, b);
     for (const i of p.on) r.hit.set(i, 'word');
-    p.box = [...rects(p, [...r.hit.keys()].filter(i => !p.off.has(i))), ...p.man];
+    p.box = [...rects(p, [...r.hit.keys()].filter(i => !p.off.has(i) || riprese.has(i))), ...p.man];
     for (const b of p.box) if (b.ids) b.cats = new Set(b.ids.map(i => r.hit.get(i)));
     disegna(p);
   }
@@ -56,7 +66,7 @@ let toccata = -1e4;  // sui telefoni il clic che segue il tocco cadrebbe sul riq
 function disegna(p) {
   p.el.querySelectorAll('.bx').forEach(e => e.remove());
   for (const b of p.box) { const e = b.el = nuovo('button', 'bx'); e.title = tr('togli'); e.setAttribute('aria-label', tr('togli')); posto(e, p, b);
-    e.onclick = () => { if (performance.now() - toccata < 500) return; if (b.ids) for (const i of b.ids) { p.off.add(i); p.on.delete(i); } else p.man = p.man.filter(x => x !== b); aggiorna(); }; p.el.append(e); }
+    e.onclick = () => { if (performance.now() - toccata < 500) return; if (b.ids) scopriLettere(p, b.ids); else p.man = p.man.filter(x => x !== b); aggiorna(); }; p.el.append(e); }
 }
 
 /* ---- Mouse e tocco sulla pagina ---- */
@@ -68,7 +78,7 @@ function collega(p) {
   // Tasto destro (o Ctrl+clic su Mac): scopre ciò che sta nel riquadro. Del testo scopre solo le lettere al suo interno.
   const dentro = (b, i) => { const g = p.G[i], x = (g.x0 + g.x1) / 2, y = (g.y0 + g.y1) / 2; return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1; };
   const tocca = (r, b) => b.ids ? b.ids.some(i => dentro(r, i)) : r.x0 < b.x1 && r.x1 > b.x0 && r.y0 < b.y1 && r.y1 > b.y0;
-  const scopri = r => { for (const b of p.box) if (b.ids) for (const i of b.ids) if (dentro(r, i)) { p.off.add(i); p.on.delete(i); } p.man = p.man.filter(b => !tocca(r, b)); aggiorna(); };
+  const scopri = r => { for (const b of p.box) if (b.ids) scopriLettere(p, b.ids.filter(i => dentro(r, i))); p.man = p.man.filter(b => !tocca(r, b)); aggiorna(); };
   p.el.oncontextmenu = e => e.preventDefault();
   p.el.onpointerdown = e => { const matita = document.body.classList.contains('disegna'); togli = e.button === 2 || (e.button === 0 && e.ctrlKey);
     if (occupato || s || (e.button && !togli) || !e.isPrimary || (e.target.classList.contains('bx') && !matita && !togli)) return; s = qui(e);
@@ -119,7 +129,7 @@ async function carica(files) {
       for (let i = 1; i <= D.d.numPages; i++) {
         stato(tr('leggo', i, D.d.numPages, n + 1, files.length));
         const page = await D.d.getPage(i), vp = page.getViewport({ scale: 1 }), G = await glyphs(page), st = streams(G); st.forEach(s => s.f = fold(s.s)); if (G.length < 5) foto++;
-        mie.push({ page, W: vp.width, H: vp.height, G, st, on: new Set, off: new Set, man: [], box: [], doc: docs.length, n: i });
+        mie.push({ page, W: vp.width, H: vp.height, G, st, on: new Set, off: new Map, man: [], box: [], doc: docs.length, n: i });
       }
       const chi = trovaPersone(mie); D.nome = f.name; docs.push(D);
       for (const p of mie) { p.persone = chi; p.el = nuovo('div', 'pg'); p.el.style.aspectRatio = p.W + '/' + p.H;

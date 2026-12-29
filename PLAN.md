@@ -7,7 +7,8 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - [x] Riquadri a mano, tasto destro per toglierli, nome del file sempre visibile, testo selezionabile attivo da subito
 
 ## Fase 1: una parola scritta va sempre coperta
-- [ ] Fatta
+- [x] Fatta (29 dicembre 2026)
+- Regola: vince l'ultima azione. Una parola scritta copre anche ciò che era stato scoperto prima; un clic fatto dopo la scopre di nuovo. Tolta dall'elenco e riscritta, conta come nuova.
 - Problema, riprodotto il 29 dicembre 2026: scopri "Rossi" con un clic, poi scrivi "Rossi" tra le parole da coprire. Resta visibile.
 - Causa: `p.off` in `js/app.js` vince anche sulle parole scritte dopo.
 - File: `js/app.js`, `tests/prova.py`
