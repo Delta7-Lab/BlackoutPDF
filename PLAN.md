@@ -59,11 +59,17 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Verifica: QR e codice a barre inventati coperti; loghi e grafici no.
 
 ## Fase 5: telefono
-- [ ] Fatta
+- [x] Fatta (29 dicembre 2026). Manca solo la conferma di Alessandro sul suo iPhone.
+- Tasto «Togli» nella barra: trascinando il dito si tolgono per intero tutti i riquadri sfiorati, che prima diventano rossi; un tocco toglie il più vicino. Un solo strumento acceso alla volta.
 - Obiettivo: togliere più riquadri insieme anche col dito, e prova su un iPhone vero.
 - Scansione aperta sull'iPhone di Alessandro (Fase 3): ha funzionato tutto (29 dicembre 2026).
-- File: `index.html`, `js/app.js`, `js/lingua.js`
+- File: `index.html`, `js/app.js`, `js/lingua.js`, `stile.css`, `tests/prova.py`
 - Verifica: prova automatica sul telefono simulato, poi conferma di Alessandro sul suo iPhone.
+
+## Fase 8: pagina di lavoro più semplice e bella
+- [ ] Fatta
+- Chiesta da Alessandro il 29 dicembre 2026, da fare prima della Fase 7: versione semplice, intuitiva e bella della pagina dove si coprono i dati, con la skill taste.
+- Verifica: tutte le prove, schermate guardate su computer e telefono, chiaro e scuro.
 
 ## Fase 7: beta pubblica, versione gratuita e Pro
 - [ ] Fatta
@@ -74,7 +80,8 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Attenzione: il codice è pubblico e gira tutto nel browser, quindi un limite si può aggirare.
 
 ## Errori noti, da correggere
-- Nessuno.
+- Le code delle lettere (g, p, @) spuntano di poco sotto il riquadro nero. La parola non si legge, ma il riquadro deve coprirle. Trovato il 29 dicembre 2026.
+- Con uno schermo a tocco più largo di 860 punti (iPad, iPhone grandi di lato) la barra con «Riquadro» e «Togli» non compare, quindi col dito non si disegna. Trovato il 29 dicembre 2026.
 
 ## Idee non decise
 - Annulla e ripeti

@@ -321,6 +321,28 @@ with sync_playwright() as p:
     pg.tap('#vai'); pg.wait_for_timeout(300)
     if FOTO: pg.screenshot(path=FOTO + '/7-tel.png')
     pg.tap('#apri'); pg.wait_for_timeout(400); n = pg.locator('.bx').count(); r = pg.query_selector('.pg').bounding_box(); k = r['width'] / 595.28; pg.touchscreen.tap(r['x'] + 90 * k, r['y'] + 66 * k); pg.wait_for_timeout(200); ok('telefono: tocco su una parola', pg.locator('.bx').count() == n + 1)
+    # Togliere più riquadri col dito: tocchi veri, mandati al browser come farebbe lo schermo
+    cdp = cx.new_cdp_session(pg); bx = lambda: pg.locator('.bx').count(); premuto = lambda i: pg.get_attribute(i, 'aria-pressed') == 'true'
+    def dito(x0, y0, x1, y1, meta=None):
+        r = pg.query_selector('.pg').bounding_box(); k = r['width'] / 595.28; q = lambda t: [{'x': r['x'] + (x0 + (x1 - x0) * t) * k, 'y': r['y'] + (y0 + (y1 - y0) * t) * k}]
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': q(0)})
+        for i in range(1, 9): cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': q(i / 8)})
+        if meta: meta()
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); pg.wait_for_timeout(150)
+    straniero(T + '/dito.pdf', ['Mario Rossi', 'Consumi 312 kWh', 'anna@example.com', 'Via Garibaldi 12', 'Totale 89,30 EUR', 'luca@example.com']); pg.set_input_files('#files', T + '/dito.pdf'); pg.wait_for_timeout(1000); fermo(pg)   # righe a 52, 76, 100... punti dall'alto
+    n = bx(); ok('dito: documento di prova', n == 4, n); dito(40, 40, 300, 60); ok('dito: senza tasto non toglie niente', bx() == n)
+    pg.evaluate('scrollTo(0,0)'); pg.wait_for_timeout(700); pg.tap('#disegna'); pg.wait_for_timeout(400); ok('dito: «Box» si accende', premuto('#disegna')); dito(320, 60, 420, 110); dito(320, 130, 420, 180); ok('dito: «Box» disegna ancora', bx() == n + 2, bx())
+    pg.tap('#gomma'); ok('dito: un solo strumento alla volta', premuto('#gomma') and not premuto('#disegna'))
+    rossi = []; dito(330, 50, 400, 190, lambda: (rossi.append(pg.locator('.bx.via').count()), FOTO and pg.screenshot(path=FOTO + '/18-tel-togli.png'))); ok('dito: si vede prima cosa si toglie', rossi == [2], rossi); ok('dito: toglie più riquadri insieme', bx() == n, bx())
+    dito(60, 98, 61, 99); pg.wait_for_timeout(600); ok('dito: un tocco toglie un riquadro', bx() == n - 1, bx()); dito(60, 176, 60, 176); ok('dito: un tocco appena fuori prende il riquadro vicino', bx() == n - 2, bx()); dito(300, 300, 300, 300); dito(60, 74, 60, 74); ok('dito: un tocco lontano non cambia niente', bx() == n - 2, bx())
+    dito(45, 48, 52, 126); ok('dito: basta sfiorare un riquadro per toglierlo tutto', bx() == 0, bx())
+    pg.tap('#gomma'); ok('dito: tasto spento, la pagina torna a scorrere', not premuto('#gomma') and pg.evaluate("getComputedStyle(document.querySelector('.pg')).touchAction") != 'none')
+    for w in (390, 320):
+        pg.set_viewport_size({'width': w, 'height': 664})
+        for _ in 'it', 'en':
+            pg.evaluate("document.querySelector('#lingua').click()"); pg.wait_for_timeout(100); x = pg.evaluate("[...document.querySelectorAll('#barra button')].map(e=>[e.scrollWidth<=e.clientWidth,e.getBoundingClientRect().right<=innerWidth,e.offsetHeight])"); ok(f'telefono: la barra sta in {w}', all(a and b and h <= 64 for a, b, h in x), x)
+            if FOTO: pg.screenshot(path=f"{FOTO}/19-barra-{w}-{pg.evaluate('document.documentElement.lang')}.png")
+    pg.set_viewport_size({'width': 390, 'height': 664})
     pg.route('**/vendor/ocr/*.traineddata.gz', lambda r: None); pg.goto(URL); pg.set_input_files('#files', T + '/scan.pdf'); pg.wait_for_selector('#ferma', state='visible'); pg.wait_for_function('() => /scan/.test(document.querySelector("#stato").textContent)'); r = pg.query_selector('#avviso').bounding_box(); ok('telefono: l\'avviso di lettura sta nello schermo', r['x'] >= 0 and r['x'] + r['width'] <= 390 and r['y'] + r['height'] <= 664, r)
     if FOTO: pg.screenshot(path=FOTO + '/17-tel-lettura.png')
     pg.unroute_all(behavior='ignoreErrors'); pg.goto(URL + 'privacy.html')

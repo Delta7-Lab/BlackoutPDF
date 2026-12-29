@@ -103,15 +103,16 @@ function avvisi() {  // "Mario Rossi" nascosto, ma "Rossi" compare ancora da sol
 }
 const posto = (e, p, b) => Object.assign(e.style, { left: b.x0 / p.W * 100 + '%', top: b.y0 / p.H * 100 + '%', width: (b.x1 - b.x0) / p.W * 100 + '%', height: (b.y1 - b.y0) / p.H * 100 + '%' });
 let toccata = -1e4;  // sui telefoni il clic che segue il tocco cadrebbe sul riquadro appena creato
+function togliRiquadro(p, b) { if (b.ids) scopriLettere(p, b.ids); else if (b.codice) b.via = true; else p.man = p.man.filter(x => x !== b); }
 function disegna(p) {
   p.el.querySelectorAll('.bx').forEach(e => e.remove());
   for (const b of p.box) { const e = b.el = nuovo('button', b.codice ? 'bx codice' : 'bx'); e.title = tr('togli'); e.setAttribute('aria-label', tr('togli')); posto(e, p, b);
-    e.onclick = () => { if (performance.now() - toccata < 500) return; if (b.ids) scopriLettere(p, b.ids); else if (b.codice) b.via = true; else p.man = p.man.filter(x => x !== b); aggiorna(); }; p.el.append(e); }
+    e.onclick = () => { if (performance.now() - toccata < 500) return; togliRiquadro(p, b); aggiorna(); }; p.el.append(e); }
 }
 
 /* ---- Mouse e tocco sulla pagina ---- */
 function collega(p) {
-  let s = null, d = null, togli = false;
+  let s = null, d = null, togli = false, gomma = false;
   const qui = e => { const r = p.el.getBoundingClientRect(), c = (v, m) => Math.max(0, Math.min(m, v)); return [c((e.clientX - r.left) / r.width * p.W, p.W), c((e.clientY - r.top) / r.height * p.H, p.H)]; };
   const area = (a, b) => ({ x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) });
   const fine = () => { s = null; d?.remove(); d = null; p.box.forEach(b => b.el?.classList.remove('via')); };
@@ -119,14 +120,20 @@ function collega(p) {
   const dentro = (b, i) => { const g = p.G[i], x = (g.x0 + g.x1) / 2, y = (g.y0 + g.y1) / 2; return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1; };
   const tocca = (r, b) => b.ids ? b.ids.some(i => dentro(r, i)) : r.x0 < b.x1 && r.x1 > b.x0 && r.y0 < b.y1 && r.y1 > b.y0;
   const scopri = r => { for (const b of p.box) if (b.ids) scopriLettere(p, b.ids.filter(i => dentro(r, i))); p.man = p.man.filter(b => !tocca(r, b)); p.codici.forEach(b => { if (tocca(r, b)) b.via = true; }); aggiorna(); };
+  // Tasto «Togli»: il dito è poco preciso, quindi toglie per intero ogni riquadro sfiorato; un tocco prende il più vicino.
+  const incrocia = (r, b) => r.x0 < b.x1 && r.x1 > b.x0 && r.y0 < b.y1 && r.y1 > b.y0;
+  const cancella = r => { const k = p.W / p.el.clientWidth, lungo = Math.max(r.x1 - r.x0, r.y1 - r.y0) > 8 * k, lontano = b => Math.hypot(Math.max(b.x0 - r.x1, r.x0 - b.x1, 0), Math.max(b.y0 - r.y1, r.y0 - b.y1, 0));
+    const via = lungo ? p.box.filter(b => incrocia(r, b)) : p.box.filter(b => lontano(b) < 10 * k).sort((a, b) => lontano(a) - lontano(b)).slice(0, 1);
+    toccata = performance.now(); if (via.length) { via.forEach(b => togliRiquadro(p, b)); aggiorna(); } };
   p.el.oncontextmenu = e => e.preventDefault();
-  p.el.onpointerdown = e => { const matita = document.body.classList.contains('disegna'); togli = e.button === 2 || (e.button === 0 && e.ctrlKey);
+  p.el.onpointerdown = e => { const matita = document.body.classList.contains('disegna'); gomma = document.body.classList.contains('gomma') && !e.button; togli = gomma || e.button === 2 || (e.button === 0 && e.ctrlKey);
     if (occupato || s || (e.button && !togli) || !e.isPrimary || (e.target.classList.contains('bx') && !matita && !togli)) return; s = qui(e);
-    if (e.pointerType !== 'touch' || matita) { p.el.setPointerCapture(e.pointerId); d = nuovo('div', togli ? 'dr togli' : 'dr'); p.el.append(d); } };
-  p.el.onpointermove = e => { if (!s || !d) return; const r = area(s, qui(e)); posto(d, p, r); if (togli) p.box.forEach(b => b.el?.classList.toggle('via', tocca(r, b))); };
+    if (e.pointerType !== 'touch' || matita || gomma) { p.el.setPointerCapture(e.pointerId); d = nuovo('div', togli ? 'dr togli' : 'dr'); p.el.append(d); } };
+  p.el.onpointermove = e => { if (!s || !d) return; const r = area(s, qui(e)); posto(d, p, r); if (togli) p.box.forEach(b => b.el?.classList.toggle('via', (gomma ? incrocia : tocca)(r, b))); };
   p.el.onpointercancel = fine;
   p.el.onpointerup = e => {
     if (!s) return; const a = s, b = area(s, qui(e)), disegno = !!d, via = togli; fine();
+    if (via && gomma) return cancella(b);
     if (via) { const grande = b.x1 - b.x0 > 4 && b.y1 - b.y0 > 4; if (grande) scopri(b); else p.box.find(x => a[0] >= x.x0 && a[0] <= x.x1 && a[1] >= x.y0 && a[1] <= x.y1)?.el.onclick(); return; }
     if (b.x1 - b.x0 > 4 && b.y1 - b.y0 > 4) { if (disegno) { if (e.pointerType === 'touch') toccata = performance.now(); p.man.push(b); aggiorna(); } return; }
     const i = p.G.findIndex(g => g.u.trim() && a[0] >= g.x0 && a[0] <= g.x1 && a[1] >= g.y0 && a[1] <= g.y1); if (i < 0) return;
@@ -215,7 +222,10 @@ addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', 
 $('parole').oninput = () => { $('visto').checked = false; $('salva').disabled = true; clearTimeout(attesa); attesa = setTimeout(() => { attesa = 0; aggiorna(); }, 250); };
 $('apri').onclick = () => { $('apri').setAttribute('aria-expanded', $('pannello').classList.toggle('su')); $('pannello').scrollTop = 0; };
 $('vai').onclick = () => { $('pannello').classList.add('su'); $('apri').setAttribute('aria-expanded', true); $('pannello').scrollTop = 1e5; };
-$('disegna').onclick = () => { const s = document.body.classList.toggle('disegna'); $('disegna').setAttribute('aria-pressed', s); if (s) { $('pannello').classList.remove('su'); $('apri').setAttribute('aria-expanded', false); stato(tr('dito'), 5000); } };
+// Un dito solo può scorrere, coprire o togliere: gli strumenti si escludono a vicenda.
+const strumento = (id, aiuto) => $(id).onclick = () => { const s = !document.body.classList.contains(id); for (const x of ['disegna', 'gomma']) { document.body.classList.toggle(x, s && x === id); $(x).setAttribute('aria-pressed', s && x === id); }
+  if (s) { $('pannello').classList.remove('su'); $('apri').setAttribute('aria-expanded', false); stato(tr(aiuto), 5000); } else stato(''); };
+strumento('disegna', 'dito'); strumento('gomma', 'dito2');
 
 /* ---- Esportazione ---- */
 $('visto').onchange = () => $('salva').disabled = !$('visto').checked || !pages.length || occupato;
