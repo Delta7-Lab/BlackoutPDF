@@ -32,6 +32,8 @@ App statica in inglese e italiano (niente build, niente framework) che copre per
 
 ## Trappole già incontrate
 - Sul telefono il clic che segue il tocco cade sul riquadro appena creato: c'è `toccata` in `js/app.js`.
+- Lo schermo del telefono arrotonda i riquadri: `.bx` ha un filo nero attorno (`box-shadow`), non toglierlo o spuntano le code delle lettere.
+- Nelle prove, il primo tocco subito dopo uno scorrimento lo ferma soltanto: aspetta prima di toccare un tasto.
 - Il vecchio indirizzo `delta7-lab.github.io/BlackoutPDF/` è chiuso: il rimando al nuovo sta nella repository della vetrina, cartella `BlackoutPDF`.
 - Il testo dei PDF può avere lettere spaziate, ruotate o doppie: si cerca sempre in entrambi gli ordini di lettura.
 - Una parola comune in `NOMI` o `ESTERI` copre testo normale ("Potenza Max Prelevata"): i nomi ambigui vanno in `INCERTI` o `COMUNI`, le parole che non sono cognomi in `NO`.
