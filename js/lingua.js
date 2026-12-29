@@ -23,7 +23,7 @@ const T = {
     scarico: 'Getting the scan reader ready. The first time it downloads a few MB.', ferma: 'Stop reading', leggoscan: (i, n) => `Page ${i} of ${n} is a scan. Reading it on this device`, saltate: n => n === 1 ? 'One scanned page wasn\'t read: cover its data by hand.' : `${n} scanned pages weren't read: cover their data by hand.`, scansione: 'scan, check carefully',
     lette: n => (n === 1 ? 'One page is a scan: I read it on this device.' : `${n} pages are scans: I read them on this device.`) + ' Reading can go wrong, so check every box.', nolettore: 'The scan reader didn\'t load. Check your connection and open the file again.',
     vecchio: 'This browser can\'t read PDFs. Update it and try again.', noesempio: 'The example can\'t be opened. Check your connection.', dito: 'Drag your finger over the area to cover. Tap “Box” again to scroll.',
-    creo: (a, b) => `Creating page ${a} of ${b}`, nomefile: 'blacked-out', esito: (n, t) => n > 1 ? `${n} PDFs ${t ? 'ready' : 'saved to your downloads'}.` : `PDF ${t ? 'ready' : 'saved to your downloads'}.`,
+    creo: (a, b) => `Creating page ${a} of ${b}`, documento0: 'document', esito: (n, t) => n > 1 ? `${n} PDFs ${t ? 'ready' : 'saved to your downloads'}.` : `PDF ${t ? 'ready' : 'saved to your downloads'}.`,
     senza: ' A word you wanted covered is still visible, so I left out the selectable text. Check the boxes you removed.', errore: 'The PDF couldn\'t be created. Try fewer pages at a time.', cerco: 'Checking for updates' },
   it: {
     descr: 'Copri per sempre i dati personali nei tuoi PDF. I file restano sul tuo dispositivo.',
@@ -48,7 +48,7 @@ const T = {
     scarico: 'Preparo il lettore di scansioni. La prima volta scarica qualche MB.', ferma: 'Interrompi la lettura', leggoscan: (i, n) => `La pagina ${i} di ${n} è una scansione. La leggo su questo dispositivo`, saltate: n => n === 1 ? 'Una pagina scansionata non è stata letta: copri i dati a mano.' : `${n} pagine scansionate non sono state lette: copri i dati a mano.`, scansione: 'scansione, controlla bene',
     lette: n => (n === 1 ? 'Una pagina è una scansione: l\'ho letta su questo dispositivo.' : `${n} pagine sono scansioni: le ho lette su questo dispositivo.`) + ' La lettura può sbagliare, controlla ogni riquadro.', nolettore: 'Il lettore di scansioni non si è caricato. Controlla la connessione e riapri il file.',
     vecchio: 'Questo browser non riesce a leggere i PDF. Aggiornalo e riprova.', noesempio: 'Non riesco ad aprire l\'esempio. Controlla la connessione.', dito: 'Trascina il dito sulla parte da coprire. Tocca di nuovo «Riquadro» per scorrere.',
-    creo: (a, b) => `Creo la pagina ${a} di ${b}`, nomefile: 'documento-anonimo', esito: (n, t) => n > 1 ? `${n} PDF ${t ? 'pronti' : 'salvati nei download'}.` : `PDF ${t ? 'pronto' : 'salvato nei download'}.`,
+    creo: (a, b) => `Creo la pagina ${a} di ${b}`, documento0: 'documento', esito: (n, t) => n > 1 ? `${n} PDF ${t ? 'pronti' : 'salvati nei download'}.` : `PDF ${t ? 'pronto' : 'salvato nei download'}.`,
     senza: ' Una parola da coprire è ancora visibile, quindi ho escluso il testo copiabile. Controlla i riquadri che hai tolto.', errore: 'Non riesco a creare il PDF. Prova con meno pagine alla volta.', cerco: 'Cerco aggiornamenti' } };
 let l = 'en'; try { if (localStorage.getItem('blackoutpdf-lingua') === 'it') l = 'it'; } catch { }
 export const lingua = () => l;

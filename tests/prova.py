@@ -297,7 +297,12 @@ with sync_playwright() as p:
     pg.click('#elenco button >> nth=1'); pg.wait_for_timeout(500); ok('il file corrente segue la pagina', 'gennaio' in pg.locator('[aria-current=true]').text_content())
     if FOTO: pg.screenshot(path=FOTO + '/8-due.png')
     pg.check('#visto'); fatti = []; pg.on('download', lambda d: fatti.append(d)); pg.click('#salva'); pg.wait_for_timeout(300); fermo(pg); pg.wait_for_timeout(800)
-    ok('due PDF, senza il nome originale', len(fatti) == 2 and not any(b'gennaio' in open(d.path(), 'rb').read() or 'gennaio' in d.suggested_filename for d in fatti))
+    ok('due PDF, con il nome originale e «blacked out»', [d.suggested_filename for d in fatti] == ['in - blacked out.pdf', 'bolletta luce e gas di casa gennaio-febbraio 2026 - blacked out.pdf'], [d.suggested_filename for d in fatti]); ok('il nome del file non entra nel PDF', not any(b'gennaio' in open(d.path(), 'rb').read() for d in fatti))
+    def nomi_creati(*f):
+        apri(pg, *f); pg.check('#visto'); n = len(fatti); pg.click('#salva'); pg.wait_for_timeout(300); fermo(pg); pg.wait_for_timeout(800); return [d.suggested_filename for d in fatti[n:]]
+    for prima, dopo in (('Bolletta Mario Rossi marzo.pdf', 'Bolletta marzo - blacked out.pdf'), ('bolletta_kwame_turmani_2026.PDF', 'bolletta_2026 - blacked out.pdf'), ('Rossi.pdf', 'document - blacked out.pdf'), ('RSSMRA80A01F205X luce.pdf', 'luce - blacked out.pdf'), ('Contratto Pallino.v2.pdf', 'Contratto.v2 - blacked out.pdf'), ('luce (Laura Bianchi).pdf', 'luce - blacked out.pdf')):
+        doc(T + '/' + prima); pg.fill('#parole', 'Pallino'); x = nomi_creati(prima); ok('nome del nuovo file: ' + prima, x == [dopo], x)
+    doc(T + '/luce Mario Rossi.pdf'); doc(T + '/luce Rossi.pdf'); x = nomi_creati('luce Mario Rossi.pdf', 'luce Rossi.pdf'); ok('due nomi uguali: si distinguono', x == ['luce - blacked out.pdf', 'luce - blacked out 2.pdf'], x); pg.fill('#parole', '')
     ok('solo indirizzi dell\'app', all(u.startswith((URL, 'blob:', 'data:')) for u in rete), [u for u in rete if not u.startswith((URL, 'blob:', 'data:'))]); ok('nessun errore', not log, log)
     cx.set_offline(True); srv.shutdown(); srv.server_close(); pg.goto(URL); pg.click('#esempio'); fermo(pg); ok('funziona senza internet', pg.locator('.bx').count() > 8); apri(pg, 'scan.pdf'); ok('legge le scansioni senza internet, dopo la prima volta', '3 pages are scans' in pg.inner_text('#stato'), pg.inner_text('#stato')); cx.close()
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', srv.server_port), functools.partial(H, directory=RADICE)); threading.Thread(target=srv.serve_forever, daemon=True).start()

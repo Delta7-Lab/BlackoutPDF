@@ -5,6 +5,7 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - [x] App online, in inglese e italiano, su computer e telefono, anche senza internet
 - [x] Ricerca automatica di nomi, banche e codici italiani
 - [x] Riquadri a mano, tasto destro per toglierli, nome del file sempre visibile, testo selezionabile attivo da subito
+- [x] Il nuovo PDF si chiama come l'originale più «- blacked out», in tutte e due le lingue. Dal nome si tolgono i dati coperti (chiesto da Alessandro, 29 dicembre 2026)
 
 ## Fase 1: una parola scritta va sempre coperta
 - [x] Fatta (29 dicembre 2026)
