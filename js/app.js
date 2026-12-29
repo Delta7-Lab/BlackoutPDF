@@ -139,7 +139,13 @@ const vicine = new IntersectionObserver(es => { for (const e of es) { const p = 
   if (p.vicina && !p.tela) { p.tela = true; paint(p.page, Math.min(2, (matchMedia('(max-width:860px)').matches ? 1100 : 1700) / p.W), p.giro).then(c => { if (p.vicina) p.el.prepend(c); else { c.width = 0; p.tela = false; } }).catch(() => { p.tela = false; }); }
   else if (!p.vicina && p.tela) { const c = p.el.querySelector('canvas'); if (c) { c.remove(); c.width = 0; p.tela = false; } } } }, { rootMargin: '1200px' });
 
-/* ---- Nome del file: resta solo sullo schermo, non entra mai nel PDF creato ---- */
+/* ---- Nome del file: si riusa per il nuovo PDF senza i dati coperti; dentro il PDF non entra mai ---- */
+function nomeNuovo(d, ps, usati) {
+  const base = d.nome.replace(/\.pdf$/i, ''), s = base.replace(/_/g, ' ').replace(/(?<!\p{L})\p{Ll}/gu, c => c.toUpperCase().length === 1 ? c.toUpperCase() : c), st = { s, f: fold(s), m: [...s.split('').keys()] };   // stessa lunghezza, con le maiuscole che servono alla ricerca dei nomi
+  const persone = [...new Set([...ps[0].persone, ...trovaPersone([{ st: [{ s: base.replace(/_/g, ' ') }] }])])], via = find({ st: [st], persone }, parole(), spente(d.tipo), skip).hit;
+  const n = base.split('').map((c, i) => via.has(i) ? '\0' : c).join('').replace(/[\s_-]*\0[\0\s_-]*/g, x => x.match(/[\s_-]/)?.[0] || '').replace(/\(\s*\)|\[\s*\]/g, '').replace(/\s+(?=\.)/g, '').replace(/^[\s_.-]+|[\s_.-]+$/g, '') || tr('documento0');
+  let x = `${n} - blacked out`; for (let i = 2; usati.has(x); i++) x = `${n} - blacked out ${i}`; usati.add(x); return x + '.pdf';
+}
 function nomeFile(n) {  // accorcia al centro, così si leggono inizio e fine
   const e = nuovo('span', 'nomefile'), k = n.length > 24 ? n.length - 12 : n.length; e.title = n; e.append(nuovo('span', '', n.slice(0, k)), nuovo('span', '', n.slice(k))); return e;
 }
@@ -215,12 +221,12 @@ async function verifica(blob, ps) {  // riapre il file creato e cerca di nuovo l
 }
 const scarica = f => { const a = nuovo('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
 $('salva').onclick = async () => {
-  occupato = true; $('lavoro').inert = true; let testo, senza = 0; pronti = []; $('condividi').hidden = true;
+  occupato = true; $('lavoro').inert = true; let testo, senza = 0; const usati = new Set; pronti = []; $('condividi').hidden = true;
   try {
     for (let i = 0; i < docs.length; i++) {
       const ps = pages.filter(p => p.doc === i), vuole = $('strato').checked, av = (a, b) => stato(tr('creo', a, b));
       let b = await build(ps, vuole, av); if (vuole && await verifica(b, ps)) { senza++; b = await build(ps, false, av); }
-      pronti.push(new File([b], tr('nomefile') + (docs.length > 1 ? '-' + (i + 1) : '') + '.pdf', { type: 'application/pdf' }));
+      pronti.push(new File([b], nomeNuovo(docs[i], ps, usati), { type: 'application/pdf' }));
     }
     const tocco = matchMedia('(hover:none)').matches && navigator.canShare?.({ files: pronti });
     if (tocco) $('condividi').hidden = false; else pronti.forEach(scarica);
