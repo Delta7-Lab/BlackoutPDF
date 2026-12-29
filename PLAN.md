@@ -24,6 +24,15 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - File: `js/nomi.js`, `js/ricerca.js`, `js/lingua.js`, `tests/prova.py`
 - Verifica: un documento inventato per lingua, tutto coperto; consumi, date e importi restano visibili.
 
+## Fase 6: tipi di documento e dati da coprire salvati
+- [ ] Fatta
+- Richiesta di Alessandro (29 dicembre 2026): l'app distingue il tipo di documento (per esempio bolletta, fattura, busta paga), propone da sola l'elenco dei dati da coprire per quel tipo e permette di aggiungerne altri alle categorie se non vengono trovati. Le modifiche si salvano.
+- Proposta: tipo riconosciuto dalle parole del documento, sempre sul dispositivo, e correggibile con un menu.
+- Deciso da Alessandro (29 dicembre 2026): si fa prima della Fase 3. Le regole ("copri ciò che segue Numero cliente") si salvano sempre; i dati veri (un cognome) solo se lo sceglie chi usa l'app, con un tasto per cancellare tutto.
+- Attenzione: `delta7-lab.github.io` è condiviso, quindi le altre app dello stesso indirizzo possono leggere ciò che si salva nel browser. Prima di salvare dati veri serve un indirizzo solo per questa app: fino ad allora si salvano solo le regole.
+- File: `js/tipi.js` (nuovo), `js/ricerca.js`, `js/app.js`, `js/lingua.js`, `index.html`, `sw.js`, pagine privacy, `tests/prova.py`
+- Verifica: un documento inventato per tipo riconosciuto; una voce aggiunta resta dopo la ricarica e copre un secondo documento; "cancella tutto" non lascia niente.
+
 ## Fase 3: scansioni
 - [ ] Fatta
 - Obiettivo: leggere il testo delle pagine che sono solo immagini, sempre sul dispositivo.
@@ -41,15 +50,6 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Obiettivo: togliere più riquadri insieme anche col dito, e prova su un iPhone vero.
 - File: `index.html`, `js/app.js`, `js/lingua.js`
 - Verifica: prova automatica sul telefono simulato, poi conferma di Alessandro sul suo iPhone.
-
-## Fase 6: tipi di documento e dati da coprire salvati
-- [ ] Fatta
-- Richiesta di Alessandro (29 dicembre 2026): l'app distingue il tipo di documento (per esempio bolletta, fattura, busta paga), propone da sola l'elenco dei dati da coprire per quel tipo e permette di aggiungerne altri alle categorie se non vengono trovati. Le modifiche si salvano.
-- Proposta: tipo riconosciuto dalle parole del documento, sempre sul dispositivo, e correggibile con un menu.
-- Da decidere con Alessandro: cosa si salva. Proposta: le regole ("copri ciò che segue Numero cliente") sempre; i dati veri (un cognome) solo se lo si sceglie, con un tasto per cancellare tutto.
-- Attenzione: `delta7-lab.github.io` è condiviso, quindi le altre app dello stesso indirizzo possono leggere ciò che si salva nel browser. Prima di salvare dati veri serve un indirizzo solo per questa app.
-- File: `js/tipi.js` (nuovo), `js/ricerca.js`, `js/app.js`, `js/lingua.js`, `index.html`, `sw.js`, pagine privacy, `tests/prova.py`
-- Verifica: un documento inventato per tipo riconosciuto; una voce aggiunta resta dopo la ricarica e copre un secondo documento; "cancella tutto" non lascia niente.
 
 ## Fase 7: beta pubblica, versione gratuita e Pro
 - [ ] Fatta
