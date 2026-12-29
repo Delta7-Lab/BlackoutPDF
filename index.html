@@ -24,7 +24,7 @@
     <div class="azioni"><button class="pieno scegli" data-t="scegli">Choose a PDF</button><button id="esempio" data-t="prova">Try an example</button></div>
     <p class="nota solo-mouse" data-t="trascina">You can also drop files here.</p>
   </main>
-  <footer><a id="privacy" href="privacy.html" data-t="privacy">Privacy</a><button class="aggiorna" data-t="aggiorna">Update app</button><button id="lingua" data-t="altra">Italiano</button></footer>
+  <footer><a id="privacy" href="privacy.html" data-t="privacy">Privacy</a><button class="aggiorna" data-t="aggiorna">Update app</button><button class="cancella" data-t="cancella" hidden>Delete saved rules and words</button><button id="lingua" data-t="altra">Italiano</button></footer>
 </div>
 
 <div id="lavoro" hidden>
@@ -34,9 +34,15 @@
       <section id="aperti"><b data-t="aperti">Open files</b><ol id="elenco"></ol></section>
       <section><label for="parole"><b data-t="parole">Words to cover</b></label>
         <p class="nota" id="aiuto" data-t="aiuto">Type the actual data, one item per line, such as the surname, street or town.</p>
-        <textarea id="parole" rows="4" aria-describedby="aiuto" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><div id="avvisi"></div></section>
-      <section><b data-t="trovati">Found automatically</b><div id="categorie"></div></section>
+        <textarea id="parole" rows="4" aria-describedby="aiuto" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><label class="riga" id="riga-ricorda" hidden><input type="checkbox" id="ricorda"><span><span data-t="ricorda">Remember these words</span><small data-t="ricorda2"></small></span></label><div id="avvisi"></div></section>
+      <section><b data-t="trovati">Found automatically</b><div id="categorie"></div>
+        <details><summary data-t="manca">Something missing? Add it</summary><form id="aggiungi">
+          <label for="etichetta" data-t="etichetta">Label printed before the data</label><input id="etichetta" maxlength="60" autocomplete="off" spellcheck="false" aria-describedby="etichetta2">
+          <p class="nota" id="etichetta2" data-t="etichetta2"></p>
+          <label for="dove" data-t="dove">Category</label><div class="coppia"><select id="dove"></select><button data-t="agg">Add</button></div>
+          <p class="nota" id="pertipo"></p></form><p id="aggiunta" role="status"></p></details></section>
       <section class="nota"><b data-t="pagina">On the page</b><p class="solo-mouse" data-t="mouse"></p><p class="solo-tocco" data-t="tocco"></p></section>
+      <button class="cancella piccolo" data-t="cancella" hidden>Delete saved rules and words</button>
     </div>
     <div class="esporta">
       <label class="riga"><input type="checkbox" id="strato" checked><span><span data-t="strato">Keep text selectable</span><small data-t="strato2"></small></span></label>

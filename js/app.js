@@ -4,20 +4,27 @@ import {CATS, find, rects, covered, trovaPersone, fold, alnum, wordRe, propria} 
 import {build} from './nuovo-pdf.js';
 import {t as tr, lingua, traduci, cambia} from './lingua.js';
 import {avvia} from './titolo.js';
+import {TIPI, IN_PIU, datiDi, accesa, riconosci, regole, regola, dopo} from './tipi.js';
+import * as memoria from './memoria.js';
 
 const $ = i => document.getElementById(i), nuovo = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 let docs = [], pages = [], occupato = false, pronti = [], attesa;
-const off = new Set, skip = new Set, tolte = new Map;   // categorie spente, voci tolte a mano, loro etichetta
+const skip = new Set, tolte = new Map;   // voci tolte a mano, loro etichetta
 const parole = () => [...new Set($('parole').value.split('\n').map(s => s.trim()).filter(Boolean))];
 const stato = (t, ms) => { $('stato').textContent = t; clearTimeout(stato.t); if (ms) stato.t = setTimeout(() => $('stato').textContent = '', ms); };
 
 /* ---- Elenco delle categorie ---- */
 const righe = {};
-for (const [id] of CATS) {
+const presenti = () => TIPI.filter(t => docs.some(d => d.tipo === t));
+// Le categorie proprie di un tipo riguardano solo quel tipo, le altre tutti.
+const conCategoria = id => presenti().filter(t => !IN_PIU.includes(id) || datiDi(t).some(d => d[0] === id) || memoria.mie(t).some(r => r.c === id));
+const spente = t => new Set(memoria.TUTTE.filter(id => !memoria.attiva(t, id)));
+const salvato = v => { if (!v) stato(tr('nonsalvo'), 6000); };
+for (const id of memoria.TUTTE) {
   const l = nuovo('label', 'riga'), c = nuovo('input'), o = nuovo('output', '', '0'), v = nuovo('div', 'voci');
-  c.type = 'checkbox'; c.checked = true; c.onchange = () => { c.checked ? off.delete(id) : off.add(id); aggiorna(); };
+  c.type = 'checkbox'; c.checked = true; c.onchange = () => { salvato(conCategoria(id).map(t => memoria.scegli(t, id, c.checked)).every(Boolean)); aggiorna(); };
   const nome = nuovo('span'); nome.dataset.t = id; l.append(c, nome, o); l.onpointerenter = () => mostra(b => b.cats?.has(id)); l.onpointerleave = () => mostra(() => false);
-  $('categorie').append(l, v); righe[id] = { l, o, v };
+  $('categorie').append(l, v); righe[id] = { l, o, v, c };
 }
 const mostra = f => { for (const p of pages) p.box.forEach(b => b.el?.classList.toggle('mostra', !!f(b))); };
 
@@ -32,10 +39,15 @@ function ricoperte(p) {
     for (let j = x.index; j < x.index + x[0].length; j++) if (p.off.has(m[j]) && !p.off.get(m[j]).has(k)) r.add(m[j]); }
   return r;
 }
+function elencaVoci(id, v, trovate, spenta) {
+  const tutte = new Map(trovate || []); for (const [k, t] of tolte) if (t.id === id) tutte.set(k, t.testo);
+  if (!spenta) for (const [k, t] of tutte) { const via = skip.has(k), b = nuovo('button', '', t); b.setAttribute('aria-pressed', !via); b.title = tr(via ? 'ricopri' : 'scopri');
+    b.onclick = () => { if (via) { skip.delete(k); tolte.delete(k); } else { skip.add(k); tolte.set(k, { id, testo: t }); } aggiorna(); }; v.append(b); }
+}
 function aggiorna() {
-  const tot = {}, voci = {};
+  const tot = {}, voci = {}, per = Object.fromEntries(presenti().map(t => [t, { off: spente(t), reg: regole(t, memoria.mie(t), c => memoria.attiva(t, c)) }]));
   for (const p of pages) {
-    const r = find(p, parole(), off, skip), riprese = ricoperte(p);
+    const { off, reg } = per[docs[p.doc].tipo], r = find(p, parole(), off, skip, reg), riprese = ricoperte(p);
     for (const k in r.cnt) tot[k] = (tot[k] || 0) + r.cnt[k];
     for (const k in r.voci) for (const [a, b] of r.voci[k]) (voci[k] ??= new Map).set(a, b);
     for (const i of p.on) r.hit.set(i, 'word');
@@ -43,16 +55,41 @@ function aggiorna() {
     for (const b of p.box) if (b.ids) b.cats = new Set(b.ids.map(i => r.hit.get(i)));
     disegna(p);
   }
-  for (const [id] of CATS) {
-    const { l, o, v } = righe[id]; o.textContent = tot[id] || 0; l.classList.toggle('zero', !tot[id]); v.textContent = '';
-    if (id !== 'nomi' && id !== 'banche') continue;
-    const tutte = new Map(voci[id] || []); for (const [k, t] of tolte) if (t.id === id) tutte.set(k, t.testo);
-    if (!off.has(id)) for (const [k, t] of tutte) { const b = nuovo('button', '', t), via = skip.has(k); b.setAttribute('aria-pressed', !via); b.title = tr(via ? 'ricopri' : 'scopri');
-      b.onclick = () => { if (via) { skip.delete(k); tolte.delete(k); } else { skip.add(k); tolte.set(k, { id, testo: t }); } aggiorna(); }; v.append(b); }
+  for (const id of memoria.TUTTE) {
+    const { l, o, v, c } = righe[id], tt = conCategoria(id), si = tt.filter(t => memoria.attiva(t, id)), mie = tt.flatMap(t => memoria.mie(t).filter(r => r.c === id).map(r => ({ t, r })));
+    l.hidden = !tt.length || (id === 'altri' && !mie.length); c.checked = si.length > 0; c.indeterminate = si.length > 0 && si.length < tt.length; o.textContent = tot[id] || 0; l.classList.toggle('zero', !tot[id]); v.textContent = '';
+    if (id === 'nomi' || id === 'banche') elencaVoci(id, v, voci[id], !si.length);
+    for (const e of new Set(mie.map(x => x.r.e))) { const b = nuovo('button', 'regola', tr('dopo', e)); b.title = tr('togliregola'); b.setAttribute('aria-label', tr('togliregola') + ': ' + e);
+      b.onclick = () => { salvato(mie.filter(x => x.r.e === e).map(x => memoria.togli(x.t, x.r)).every(Boolean)); aggiorna(); }; v.append(b); }
   }
   $('visto').checked = false; $('salva').disabled = true; $('esito').textContent = ''; $('condividi').hidden = true; pronti = [];
-  avvisi();
+  if ($('ricorda').checked) salvato(memoria.ricorda($('parole').value));
+  $('pertipo').textContent = tr('pertipo', presenti().map(nomeTipo).join(', ')); mostraSalvati(); avvisi();
 }
+
+/* ---- Dati aggiunti da chi usa l'app e memoria del dispositivo ---- */
+const nomeTipo = t => tr('t_' + t);
+function scegliCategorie() { const s = $('dove'), era = s.value; s.textContent = ''; for (const id of memoria.TUTTE) if (conCategoria(id).length) s.append(new Option(tr(id), id)); s.value = [...s.options].some(o => o.value === era) ? era : 'cod'; }
+// Un'etichetta con dentro un dato non si salva: le regole devono restare senza dati veri.
+const sembraDato = e => /\d{3}|@/.test(e) || CATS.some(([, rs]) => rs.some(r => typeof r === 'function' ? !r(e).next().done : e.search(new RegExp(r.source, r.flags)) >= 0)) || pages.some(p => p.persone.some(x => [...fold(e).matchAll(wordRe(x))].length || x.split(' ').some(y => y.length > 3 && alnum(y) === alnum(e))));
+$('aggiungi').onsubmit = ev => {
+  ev.preventDefault(); const e = $('etichetta').value.replace(/\s+/g, ' ').replace(/[\s:.]+$/, '').trim(), c = $('dove').value, dico = t => $('aggiunta').textContent = t;
+  if (alnum(e).length < 2) return dico(tr('corta')); if (sembraDato(e)) return dico(tr('sembra'));
+  const r = regola({ c, e }), trovati = new Set, tt = presenti();
+  for (const p of pages) for (const st of p.st) for (const m of dopo(st, st === p.st[1] ? p.G : null, r)) { trovati.add(m[0]); for (let i = m.index; i < m.index + m[0].length; i++) p.off.delete(st.m[i]); }   // vince l'ultima azione
+  if (!trovati.size) return dico(tr('niente', e));
+  const bene = tt.map(t => memoria.aggiungi(t, c, e)).every(Boolean); $('etichetta').value = ''; aggiorna(); dico(tr('aggiunta', [...trovati].slice(0, 3))); salvato(bene);
+};
+function mostraSalvati() { const c = memoria.qualcosa(); document.querySelectorAll('.cancella').forEach(b => b.hidden = !c); }
+document.querySelectorAll('.cancella').forEach(b => b.onclick = () => {
+  if (!confirm(tr('sicuro'))) return; const bene = memoria.svuota(); $('ricorda').checked = false; $('parole').value = ''; $('aggiunta').textContent = '';
+  if (pages.length) aggiorna(); else mostraSalvati(); stato(tr(bene ? 'cancellato' : 'nonsalvo'), 5000);
+});
+$('ricorda').onchange = () => { salvato(memoria.ricorda($('ricorda').checked ? $('parole').value : null)); mostraSalvati(); };
+addEventListener('storage', e => { if (!memoria.nostra(e.key)) return; memoria.rileggi(); if (memoria.parole() === null) $('ricorda').checked = false; if (pages.length && !occupato) aggiorna(); else mostraSalvati(); });   // cambiato in un'altra scheda
+if (memoria.riservato) { $('riga-ricorda').hidden = false; const p = memoria.parole(); if (p !== null) { $('ricorda').checked = true; $('parole').value = p; } }
+mostraSalvati();
+
 const STOP = new Set('viale piazza corso largo strada vicolo piazzale della delle dello degli dalla'.split(' '));
 function avvisi() {  // "Mario Rossi" nascosto, ma "Rossi" compare ancora da solo
   const resta = new Set;
@@ -107,10 +144,14 @@ function nomeFile(n) {  // accorcia al centro, così si leggono inizio e fine
 }
 function elenca() {
   $('elenco').textContent = ''; $('elenco').classList.toggle('uno', docs.length === 1);
-  docs.forEach((d, i) => { const li = nuovo('li'), b = d.voce = nuovo('button'); b.append(nomeFile(d.nome)); li.append(b); $('elenco').append(li);
+  docs.forEach((d, i) => { const li = nuovo('li'), b = d.voce = nuovo('button'); b.append(nomeFile(d.nome));
+    const t = nuovo('label', 'tipo'), s = nuovo('select'); s.setAttribute('aria-label', tr('tipodi', d.nome)); for (const x of TIPI) s.append(new Option(nomeTipo(x), x)); s.value = d.tipo;
+    s.onchange = () => { d.tipo = s.value; $('aggiunta').textContent = ''; scegliCategorie(); aggiorna(); avvisaSpente(); }; t.append(nuovo('span', '', tr('tipo')), s); li.append(b, t); $('elenco').append(li);
     b.onclick = () => { $('pannello').classList.remove('su'); $('apri').setAttribute('aria-expanded', false); pages.find(p => p.doc === i).el.scrollIntoView(); }; });
-  corrente();
+  corrente(); scegliCategorie();
 }
+// Una scelta fatta tempo fa lascia dati scoperti: va detto quando si apre il file.
+function avvisaSpente() { const n = memoria.TUTTE.filter(id => conCategoria(id).some(t => accesa(id) && !memoria.attiva(t, id))); const m = n.length ? tr('spente', n.map(id => tr(id)).join(', ')) : ''; if (m) stato(m, 9000); return m; }
 function corrente() {  // segna il file della pagina che stai guardando
   if (!pages.length) return; let p = pages[0]; for (const x of pages) if (x.el.getBoundingClientRect().top < innerHeight * .4) p = x;
   docs.forEach((d, i) => d.voce?.setAttribute('aria-current', i === p.doc));
@@ -120,7 +161,7 @@ addEventListener('scroll', corrente, { passive: true });
 /* ---- Apertura dei file ---- */
 async function carica(files) {
   files = [...files].filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)); if (!files.length) return stato(tr('solopdf'), 5000); if (occupato) return;
-  occupato = true; vicine.disconnect(); docs.forEach(d => d.task.destroy()); docs = []; pages = []; skip.clear(); tolte.clear(); $('pagine').textContent = '';
+  occupato = true; vicine.disconnect(); docs.forEach(d => d.task.destroy()); docs = []; pages = []; skip.clear(); tolte.clear(); $('pagine').textContent = ''; $('aggiunta').textContent = '';
   const male = []; let foto = 0;
   try {
     await getLib();
@@ -131,12 +172,13 @@ async function carica(files) {
         const page = await D.d.getPage(i), vp = page.getViewport({ scale: 1 }), G = await glyphs(page), st = streams(G); st.forEach(s => s.f = fold(s.s)); if (G.length < 5) foto++;
         mie.push({ page, W: vp.width, H: vp.height, G, st, on: new Set, off: new Map, man: [], box: [], doc: docs.length, n: i });
       }
-      const chi = trovaPersone(mie); D.nome = f.name; docs.push(D);
+      const chi = trovaPersone(mie); D.nome = f.name; D.tipo = riconosci(mie); docs.push(D);
       for (const p of mie) { p.persone = chi; p.el = nuovo('div', 'pg'); p.el.style.aspectRatio = p.W + '/' + p.H;
         const h = nuovo('p', 'titoletto'); h.append(nomeFile(f.name), nuovo('span', '', tr('titolo', p.n, mie.length))); $('pagine').append(h, p.el); pages.push(p); collega(p); }
     } catch (x) { male.push(tr(x.name === 'PasswordException' ? 'chiuso' : 'rotto', f.name)); }
     if (pages.length) { $('inizio').hidden = true; $('lavoro').hidden = false; scrollTo(0, 0); elenca(); aggiorna(); pages.forEach(p => vicine.observe(p.el)); }
     if (foto) male.push(tr('foto', foto));
+    if (pages.length) { const s = avvisaSpente(); if (s) male.push(s); }
     stato(male.join(' '), 9000);
   } catch (x) { console.error(x); stato(tr('vecchio')); }
   if (!pages.length) { $('inizio').hidden = false; $('lavoro').hidden = true; }
@@ -156,8 +198,8 @@ $('disegna').onclick = () => { const s = document.body.classList.toggle('disegna
 /* ---- Esportazione ---- */
 $('visto').onchange = () => $('salva').disabled = !$('visto').checked || !pages.length || occupato;
 $('strato').onchange = () => { $('esito').textContent = ''; $('condividi').hidden = true; };
-async function verifica(blob) {  // riapre il file creato e cerca di nuovo le parole e i nomi
-  const D = await open(new Uint8Array(await blob.arrayBuffer())), re = a => [...new Set(a)].map(wordRe).filter(Boolean), cerca = re(parole()), chi = re(off.has('nomi') ? [] : pages.flatMap(p => p.persone).filter(x => !skip.has(alnum(x)))); let n = 0;
+async function verifica(blob, ps) {  // riapre il file creato e cerca di nuovo le parole e i nomi
+  const D = await open(new Uint8Array(await blob.arrayBuffer())), re = a => [...new Set(a)].map(wordRe).filter(Boolean), cerca = re(parole()), chi = re(!memoria.attiva(docs[ps[0].doc].tipo, 'nomi') ? [] : ps.flatMap(p => p.persone).filter(x => !skip.has(alnum(x)))); let n = 0;
   for (let i = 1; i <= D.d.numPages; i++) for (const s of streams(await glyphs(await D.d.getPage(i)))) { const f = fold(s.s); for (const r of cerca) n += [...f.matchAll(r)].length; for (const r of chi) n += [...f.matchAll(r)].filter(m => propria(s.s, m.index, m.index + m[0].length)).length; }
   D.task.destroy(); return n;
 }
@@ -167,7 +209,7 @@ $('salva').onclick = async () => {
   try {
     for (let i = 0; i < docs.length; i++) {
       const ps = pages.filter(p => p.doc === i), vuole = $('strato').checked, av = (a, b) => stato(tr('creo', a, b));
-      let b = await build(ps, vuole, av); if (vuole && await verifica(b)) { senza++; b = await build(ps, false, av); }
+      let b = await build(ps, vuole, av); if (vuole && await verifica(b, ps)) { senza++; b = await build(ps, false, av); }
       pronti.push(new File([b], tr('nomefile') + (docs.length > 1 ? '-' + (i + 1) : '') + '.pdf', { type: 'application/pdf' }));
     }
     const tocco = matchMedia('(hover:none)').matches && navigator.canShare?.({ files: pronti });

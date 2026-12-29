@@ -39,6 +39,21 @@ def straniero(f, righe):
     c = canvas.Canvas(f); c.setFont('Helvetica', 12)
     for i, l in enumerate(righe): c.drawString(50, 790 - i * 24, l)
     c.save()
+# Un documento inventato per tipo: (x, y, testo), cosa deve sparire, cosa deve restare.
+def colonna(righe): return [(50, 790 - i * 24, l) for i, l in enumerate(righe)]
+DOCUMENTI = {
+ 'bolletta': (colonna(['Bolletta luce', 'Codice utente: AB 4471', 'Numero presa 55 120', 'Consumi 312 kWh', 'Codice avviso 30 2211', 'Totale 89,30 EUR', 'Codice amico: ZK-77']), ['4471', '55 120', '30 2211'], ['312 kWh', '89,30', 'Codice utente', 'ZK-77']),
+ 'fattura': (colonna(['Fattura n. 12 del 10/03/2026', 'P. IVA 0123 456', 'Codice destinatario M5UXCR1', 'Numero ordine: PO-2231', 'Quantità 3', 'Imponibile 100,00', 'Totale 122,00', 'Codice amico: ZK-77']), ['0123 456', 'M5UXCR1', 'PO-2231'], ['10/03/2026', '100,00', '122,00', 'Quantità 3']),
+ 'busta': ([(50, 790, 'Cedolino marzo 2026'), (50, 760, 'Matricola'), (170, 760, 'Cognome e nome'), (330, 760, 'Data di nascita'), (460, 760, 'Livello'), (50, 742, '00 417'), (170, 742, 'Turmani Kwame'), (330, 742, '5 maggio 1985'), (460, 742, '3S'),
+   (50, 700, 'Data assunzione'), (200, 700, '1 giugno 2019'), (50, 676, 'Posizione INPS 77 310'), (50, 652, 'Retribuzione base 1.500,00'), (50, 628, 'Netto in busta'), (200, 628, '1.320,55'), (50, 604, 'Reparto'), (200, 604, 'Magazzino nord'), (50, 580, 'IRPEF 210,00')],
+   ['00 417', '5 maggio', '1985', '1 giugno 2019', '77 310'], ['Matricola', 'Cognome e nome', 'Livello', '3S', '1.500,00', '1.320,55', '210,00', 'Magazzino nord', 'marzo 2026']),
+ 'conto': (colonna(['Estratto conto al 31/03/2026', 'Numero conto 4410 22', 'ABI 05 999   CAB 01 600', 'Carta n. **** **** **** 7781', 'Movimenti', 'Data valuta 02/03/2026', 'Saldo finale 2.410,00', 'Bonifico 35,00']), ['4410 22', '05 999', '01 600', '7781'], ['31/03/2026', '02/03/2026', '2.410,00', '35,00', 'Saldo finale']),
+ 'altro': (colonna(['Verbale di assemblea', 'Nata a Casaltest il 3 aprile 1990', 'Patente n. U1 22B', 'Ordine del giorno: 4 punti']), ['Casaltest', '1990', 'U1 22B'], ['Ordine del giorno: 4 punti'])}
+def disponi(f, righe):
+    c = canvas.Canvas(f); c.setFont('Helvetica', 11)
+    for x, y, l in righe: c.drawString(x, y, l)
+    c.save()
+def testo(f): return ' '.join(subprocess.run(['pdftotext', '-layout', f, '-'], capture_output=True, text=True).stdout.split())
 def fermo(pg):
     for _ in range(600):
         if pg.evaluate("!document.querySelector('#lavoro').hidden && !document.querySelector('#lavoro').inert && document.querySelectorAll('.pg canvas').length>0"): return
@@ -90,6 +105,46 @@ with sync_playwright() as p:
         TUTTO and print(f'    {lingua}:', pg.eval_on_selector_all('.voci button', 'e=>e.map(x=>x.textContent)'))
         ok(lingua + ': tutti i dati coperti', y and not any(w.lower() in y.lower() for w in via), [w for w in via if w.lower() in y.lower()])
         ok(lingua + ': consumi, date e importi restano', all(w in y for w in resta), [w for w in resta if w not in y])
+    # Tipi di documento
+    def apri(pg, *f): pg.set_input_files('#files', [T + '/' + x for x in f]); pg.wait_for_timeout(1000); fermo(pg)
+    def casella(pg, nome): return pg.locator('#categorie .riga', has=pg.get_by_text(nome, exact=True)).locator('input')
+    def aggiungi(pg, e, c='cod'):
+        if not pg.is_visible('#etichetta'): pg.click('summary')
+        pg.fill('#etichetta', e); pg.select_option('#dove', c); pg.click('#aggiungi button'); pg.wait_for_timeout(150); return pg.inner_text('#aggiunta')
+    salvato = lambda pg: pg.evaluate("Object.keys(localStorage).filter(k=>k!=='blackoutpdf-lingua')")
+    for tipo, (righe, via, resta) in DOCUMENTI.items():
+        disponi(f'{T}/{tipo}.pdf', righe); apri(pg, tipo + '.pdf'); ok(f'tipo {tipo}: riconosciuto', pg.input_value('.tipo select') == tipo, pg.input_value('.tipo select'))
+        if FOTO: pg.screenshot(path=f'{FOTO}/10-{tipo}.png')
+        esporta(pg, T + '/t.pdf', True); y = testo(T + '/t.pdf'); ok(f'tipo {tipo}: dati coperti', y and not any(w in y for w in via), [w for w in via if w in y]); ok(f'tipo {tipo}: il resto rimane', all(w in y for w in resta), [w for w in resta if w not in y] + [y])
+    ok('aprire documenti non salva niente', salvato(pg) == [], salvato(pg))
+    # Regole aggiunte: restano dopo la ricarica e coprono un secondo documento dello stesso tipo
+    disponi(T + '/bolletta2.pdf', colonna(['Bolletta gas', 'Consumi 40 Smc', 'Codice amico', 'Totale 12,00 EUR']) + [(200, 742, 'QW-90')])
+    apri(pg, 'bolletta.pdf'); ok('regola: un dato vero è rifiutato', 'the data itself' in aggiungi(pg, 'ZK-77 123456') and salvato(pg) == []); ok('regola: etichetta assente rifiutata', 'Nothing found' in aggiungi(pg, 'Codice assente') and salvato(pg) == [])
+    ok('regola: copre subito', 'ZK-77' in aggiungi(pg, 'Codice amico')); esporta(pg, T + '/t.pdf', True); ok('regola: dato assente dal PDF', 'ZK-77' not in testo(T + '/t.pdf'))
+    if FOTO: pg.locator('#aggiunta').scroll_into_view_if_needed(); pg.screenshot(path=FOTO + '/11-regola.png')
+    ok('regola: si salva l\'etichetta, mai il dato', 'Codice amico' in pg.evaluate("localStorage['blackoutpdf-regole']") and 'ZK' not in pg.evaluate('JSON.stringify(localStorage)'))
+    ok('fuori dal suo indirizzo non si salvano parole', not pg.is_visible('#ricorda'))
+    pg.reload(); apri(pg, 'bolletta2.pdf'); esporta(pg, T + '/t.pdf', True); y = testo(T + '/t.pdf'); ok('regola: dopo la ricarica copre un secondo documento', 'QW-90' not in y and '12,00' in y, y)
+    apri(pg, 'fattura.pdf'); esporta(pg, T + '/t.pdf', True); ok('regola: vale solo per il suo tipo', 'ZK-77' in testo(T + '/t.pdf'))
+    pg.select_option('.tipo select', 'bolletta'); esporta(pg, T + '/t.pdf', True); ok('tipo corretto a mano: cambiano i dati coperti', 'ZK-77' not in testo(T + '/t.pdf'))
+    # Categorie accese e spente, salvate per tipo e dette all'apertura
+    apri(pg, 'busta.pdf'); casella(pg, 'Gross and net pay').check(); casella(pg, 'Employee number').uncheck(); pg.reload(); apri(pg, 'busta.pdf')
+    ok('scelta salvata: detta all\'apertura', 'Employee number' in pg.inner_text('#stato'), pg.inner_text('#stato')); esporta(pg, T + '/t.pdf', True); y = testo(T + '/t.pdf'); ok('scelta salvata: applicata', '00 417' in y and '1.320,55' not in y and '1.500,00' in y, y)
+    apri(pg, 'bolletta.pdf', 'fattura.pdf'); ok('due tipi insieme', pg.locator('.tipo select').count() == 2 and pg.locator('.bx').count() > 5)
+    pg.click('.regola'); ok('una regola si toglie', pg.locator('.regola').count() == 0)
+    # Cancella tutto
+    apri(pg, 'bolletta.pdf'); aggiungi(pg, 'Codice amico'); pg.once('dialog', lambda d: d.accept()); pg.click('#lavoro .cancella'); pg.wait_for_timeout(100)
+    ok('cancella tutto: non resta niente', salvato(pg) == [] and pg.locator('.regola').count() == 0 and not pg.is_visible('#lavoro .cancella'), salvato(pg)); pg.reload(); apri(pg, 'busta.pdf'); ok('cancella tutto: scelte iniziali', casella(pg, 'Employee number').is_checked() and not casella(pg, 'Gross and net pay').is_checked())
+    pg.evaluate("localStorage.setItem('blackoutpdf-regole','{\"bolletta\":{\"cat\":{\"nomi\":5},\"mie\":[null,{\"c\":\"x\",\"e\":3}]}}')"); pg.reload(); apri(pg, 'bolletta.pdf'); ok('memoria rovinata: l\'app parte lo stesso', casella(pg, 'Names').is_checked()); pg.evaluate("localStorage.removeItem('blackoutpdf-regole')")
+    # Le parole vere si salvano solo all'indirizzo riservato e solo se richiesto
+    cx2 = b.new_context(viewport={'width': 1360, 'height': 860}, service_workers='block'); CASA = 'https://blackout-pdf.web.app/'
+    def servi(r):
+        f = os.path.join(RADICE, r.request.url[len(CASA):].split('?')[0] or 'index.html'); e = os.path.splitext(f)[1]
+        r.fulfill(path=f, content_type=H.extensions_map.get(e) or {'.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml'}.get(e, 'application/octet-stream')) if os.path.isfile(f) else r.fulfill(status=404)
+    cx2.route('**/*', servi); p2 = cx2.new_page(); p2.goto(CASA); apri(p2, 'bolletta.pdf'); p2.fill('#parole', 'Pallino'); p2.wait_for_timeout(500); ok('parole: di partenza non si salvano', salvato(p2) == [])
+    p2.check('#ricorda'); p2.fill('#parole', 'Pallino\nFuffi'); p2.wait_for_timeout(500); p2.reload(); ok('parole: restano se richiesto', p2.input_value('#parole') == 'Pallino\nFuffi')
+    if FOTO: apri(p2, 'bolletta.pdf'); p2.screenshot(path=FOTO + '/12-parole.png'); p2.reload()
+    apri(p2, 'bolletta.pdf'); p2.uncheck('#ricorda'); ok('parole: tolta la spunta spariscono', salvato(p2) == []); p2.check('#ricorda'); p2.reload(); p2.once('dialog', lambda d: d.accept()); p2.click('#inizio .cancella'); ok('parole: cancella tutto anche dalla pagina iniziale', salvato(p2) == [] and p2.input_value('#parole') == ''); cx2.close()
     # Una parola scritta vince su ciò che era stato scoperto prima, non su ciò che si scopre dopo
     pg.set_input_files('#files', T + '/in.pdf'); pg.wait_for_timeout(1500); fermo(pg)
     def sopra(x, y): return pg.evaluate("([x,y])=>{const p=document.querySelector('.pg').getBoundingClientRect(),k=p.width/595.28;return [...document.querySelectorAll('.pg')[0].querySelectorAll('.bx')].findIndex(e=>{const r=e.getBoundingClientRect(),a=p.x+x*k,b=p.y+y*k;return a>=r.left&&a<=r.right&&b>=r.top&&b<=r.bottom})}", [x, y])
@@ -125,6 +180,8 @@ with sync_playwright() as p:
     if FOTO: pg.screenshot(path=FOTO + '/4-tel.png')
     pg.tap('#apri'); pg.wait_for_timeout(400)
     if FOTO: pg.screenshot(path=FOTO + '/5-tel.png')
+    pg.tap('summary'); pg.wait_for_timeout(200); ok('telefono: il modulo sta nello schermo', pg.evaluate('document.documentElement.scrollWidth<=innerWidth') and pg.evaluate("document.querySelector('#pannello').scrollWidth<=innerWidth"))
+    if FOTO: pg.locator('#pertipo').scroll_into_view_if_needed(); pg.screenshot(path=FOTO + '/13-tel.png')
     pg.tap('#vai'); pg.wait_for_timeout(300)
     if FOTO: pg.screenshot(path=FOTO + '/7-tel.png')
     pg.tap('#apri'); pg.wait_for_timeout(400); n = pg.locator('.bx').count(); r = pg.query_selector('.pg').bounding_box(); k = r['width'] / 595.28; pg.touchscreen.tap(r['x'] + 90 * k, r['y'] + 66 * k); pg.wait_for_timeout(200); ok('telefono: tocco su una parola', pg.locator('.bx').count() == n + 1)

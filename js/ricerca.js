@@ -1,9 +1,10 @@
 // Decide quali caratteri coprire e li trasforma in riquadri.
 import {persone, parti, BANCHE} from './nomi.js';
 import {iban, TEL, VIE, CODICI} from './estero.js';
+import {dopo} from './tipi.js';
+import {fold, alnum} from './testo.js';
+export {fold, alnum};
 /* ---- cosa cercare ---- */
-export const fold=s=>Array.from({length:s.length},(_,i)=>(s[i].normalize('NFD')[0]||s[i]).toLowerCase()[0]).join('');
-export const alnum=s=>fold(s.normalize('NFKC')).replace(/[^\p{L}\p{N}]/gu,'');
 export function wordRe(w){const k=alnum(w);if(!k)return null;const b=[...k].join('[^\\p{L}\\p{N}]{0,4}');return new RegExp(k.length<5||/^\d+$/.test(k)?`(?<![\\p{L}\\p{N}])${b}(?![\\p{L}\\p{N}])`:b,'gu')}
 const LAB='(?:codice|cod\\.?|numero|num\\.?|n[.°]?)[ ]*(?:di[ ]+)?(?:cliente|contratto|fattura|bolletta|utenza|fornitura|servizio|documento|pratica)|matricola(?:[ ]+(?:del[ ]+)?(?:contatore|misuratore))?|PDR|POD';
 export const CATS=[
@@ -15,18 +16,21 @@ export const CATS=[
  ['tel',[/(?:\+39|(?<!\d)0039)[ .\/-]?\d(?:[ .\/-]?\d){7,10}(?!\d)|(?<!\d)3\d{2}[ .\/-]?\d{6,7}(?!\d)/g,...TEL]],
  ['via',[/(?<![\p{L}])(?:Via|Viale|Piazza|Piazzale|Corso|Largo|Vicolo|Strada|VIA|VIALE|PIAZZA|PIAZZALE|CORSO|LARGO|VICOLO|STRADA|via|viale|piazza)[ ]+(?=[A-ZÀ-Ý])[^\d\n]{2,40}\d{1,4}(?:[ ]?\/?[A-Za-z](?![\p{L}]))?/gu,/(?<![\d.,])\d{5}[ ]+(?!KWH|SMC|EUR)[A-ZÀ-Ý][\p{L}']+(?:[ ][\p{L}']+){0,4}[ ]*\(?[A-Z]{2}\)?(?![\p{L}])/gu,...VIE]],
  ['cod',[new RegExp('(?<=(?:'+LAB+')[ :n.°]*)(?=[A-Z\\/-]*\\d)[A-Z0-9][A-Z0-9\\/-]{3,}','gi'),/(?<![A-Z0-9])IT ?\d{3} ?E(?: ?[0-9A-Z]){8,9}(?![A-Z0-9])/gi,...CODICI]],
- ['num',[/\d{8,}/g]]];
+ ['num',[/\d{8,}/g]],
+ ['nascita',[]],
+ ['documento',[]]];
 /** Prepara l'elenco delle persone di un gruppo di pagine (un documento). */
 export const trovaPersone=pp=>persone(pp.flatMap(p=>p.st.map(s=>s.s)));
 /** Vero se da i a e c'è una parola intera con la maiuscola: "Weber" sì, "weberei" no. */
 export const propria=(s,i,e)=>/\p{Lu}/u.test(s[i]||'')&&!/\p{L}/u.test(s[i-1]||'')&&!/\p{L}/u.test(s[e]||'');
-/** Restituisce i caratteri da coprire, quanti per categoria e i testi trovati. off = categorie spente, skip = voci tolte a mano. */
-export function find(p,parole,off,skip){const hit=new Map,cnt={},voci={};
+/** Restituisce i caratteri da coprire, quanti per categoria e i testi trovati. off = categorie spente, skip = voci tolte a mano, regole = etichette del tipo di documento. */
+export function find(p,parole,off,skip,regole=[]){const hit=new Map,cnt={},voci={};
   const add=(st,m,c)=>{const v=m[0].replace(/\s+/g,' ').trim(),k=alnum(v);if(c!=='word'&&skip.has(k))return;let n=0;for(let i=m.index;i<m.index+m[0].length;i++){const g=st.m[i];if(g>=0&&!hit.has(g)){hit.set(g,c);n++}}if(n){cnt[c]=(cnt[c]||0)+1;(voci[c]??=new Map).set(k,v)}};
   const ws=parole.map(wordRe).filter(Boolean),np=[];
   if(!off.has('nomi')){const vivi=p.persone.filter(x=>!skip.has(alnum(x)));for(const x of vivi)np.push([wordRe(x),x]);for(const y of new Set(vivi.flatMap(parti)))np.push([wordRe(y),null])}
   for(const st of p.st){for(const r of ws)for(const m of st.f.matchAll(r))add(st,m,'word');
     for(const[r,x]of np)for(const m of st.f.matchAll(r)){const v=st.s.slice(m.index,m.index+m[0].length),e=m.index+m[0].length;if(!propria(st.s,m.index,e))continue;m[0]=v;add(st,m,'nomi');if(x)(voci.nomi??=new Map).set(alnum(x),x)}
+    for(const r of regole)for(const m of dopo(st,st===p.st[1]?p.G:null,r))add(st,m,r.c);
     for(const[id,rs]of CATS)if(!off.has(id))for(const r of rs)for(const m of typeof r==='function'?r(st.s):st.s.matchAll(r))add(st,m,id)}
   if(voci.nomi)for(const k of[...voci.nomi.keys()])if(!p.persone.some(x=>alnum(x)===k))voci.nomi.delete(k);
   return{hit,cnt,voci}}

@@ -1,15 +1,17 @@
 # BlackoutPDF
-App statica in inglese e italiano (niente build, niente framework) che copre per sempre i dati personali nei PDF. GitHub Pages dal ramo `main`.
+App statica in inglese e italiano (niente build, niente framework) che copre per sempre i dati personali nei PDF. GitHub Pages dal ramo `main`, e Firebase Hosting (progetto `blackout-pdf`) con `.github/workflows/pubblica.yml`.
 
 ## Regole che non si toccano
 - Nessun dato esce dal dispositivo: niente servizi esterni, statistiche, CDN o font remoti. La CSP in `index.html` lo impone, non allargarla.
 - Il nuovo PDF si costruisce da zero (`js/nuovo-pdf.js`), mai modificando l'originale: nell'originale resterebbero tracce.
 - Il testo copiabile contiene solo caratteri visibili e non coperti. Dopo la creazione il file viene riletto: se una parola è rimasta, si esclude il testo.
+- Si salvano solo regole (etichette). Dati veri solo se lo chiede chi usa l'app e solo su `blackout-pdf.web.app`: in `delta7-lab.github.io` li leggerebbero le altre app.
 - Mai PDF veri, nomi o codici reali nella repository o nelle prove. `esempio.pdf` ed `example.pdf` sono inventati (`tests/crea_esempio.py`).
 
 ## Dove si trova cosa
 - `js/testo.js` posizione di ogni carattere, in ordine del file e in ordine visivo (si cerca in entrambi)
 - `js/ricerca.js` categorie e riquadri; `js/nomi.js` persone (etichette, elenco nomi, controllo col codice fiscale) e banche; `js/estero.js` IBAN, telefoni, indirizzi e codici stranieri
+- `js/tipi.js` tipi di documento, etichette per tipo e ricerca di ciò che le segue; `js/memoria.js` regole e parole salvate sul dispositivo
 - `js/lingua.js` tutti i testi, in inglese (predefinito) e italiano: aggiungi ogni testo nuovo in entrambe; `js/titolo.js` animazione del titolo
 - `js/app.js` interfaccia; `sw.js` uso senza internet
 - `vendor/pdfjs` copia di pdfjs-dist 6.2.108
