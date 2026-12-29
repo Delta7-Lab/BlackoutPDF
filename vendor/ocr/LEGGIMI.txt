@@ -1,0 +1,3 @@
+Motore OCR, si scarica solo quando si apre una scansione. Tutto con licenza Apache 2.0 (LICENSE).
+- tesseract-core-simd-lstm: github.com/naptha/tesseract.js-core 7.0.0, commit acffef2, wasm compresso con gzip
+- *.traineddata: github.com/tesseract-ocr/tessdata_fast (pacchetto Debian tesseract-ocr-ita, eng, deu, fra, spa), compressi con gzip

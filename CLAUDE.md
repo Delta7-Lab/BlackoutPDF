@@ -13,8 +13,9 @@ App statica in inglese e italiano (niente build, niente framework) che copre per
 - `js/ricerca.js` categorie e riquadri; `js/nomi.js` persone (etichette, elenco nomi, controllo col codice fiscale) e banche; `js/estero.js` IBAN, telefoni, indirizzi e codici stranieri
 - `js/tipi.js` tipi di documento, etichette per tipo e ricerca di ciò che le segue; `js/memoria.js` regole e parole salvate sul dispositivo
 - `js/lingua.js` tutti i testi, in inglese (predefinito) e italiano: aggiungi ogni testo nuovo in entrambe; `js/titolo.js` animazione del titolo
+- `js/scansioni.js` pagine che sono immagini: quali leggere e come diventano caratteri; `js/lettore.js` motore OCR in un processo a parte (sfondo, raddrizzamento, doppia lettura)
 - `js/app.js` interfaccia; `sw.js` uso senza internet
-- `vendor/pdfjs` copia di pdfjs-dist 6.2.108
+- `vendor/pdfjs` copia di pdfjs-dist 6.2.108; `vendor/ocr` motore e lingue di Tesseract, origine in `LEGGIMI.txt`: si scaricano solo alla prima scansione, mai in `BASE`
 
 ## Prima di ogni modifica pubblicata
 - `python3 tests/prova.py` deve finire con TUTTO A POSTO (mostra solo gli errori; `TUTTO=1` le mostra tutte, `FOTO=cartella` salva le schermate)
@@ -33,6 +34,9 @@ App statica in inglese e italiano (niente build, niente framework) che copre per
 - Il vecchio indirizzo `delta7-lab.github.io/BlackoutPDF/` è chiuso: il rimando al nuovo sta nella repository della vetrina, cartella `BlackoutPDF`.
 - Il testo dei PDF può avere lettere spaziate, ruotate o doppie: si cerca sempre in entrambi gli ordini di lettura.
 - Una parola comune in `NOMI` o `ESTERI` copre testo normale ("Potenza Max Prelevata"): i nomi ambigui vanno in `INCERTI` o `COMUNI`, le parole che non sono cognomi in `NO`.
+- Nelle scansioni la posizione delle singole lettere è stimata e può arrivare in disordine: si copre sempre la parola intera (`p.scansione`). `p.G` è la posizione sulla pagina, `p.L` la stessa come se il foglio fosse dritto e serve solo a leggere le righe.
+- Una scansione scambia lettere e cifre (0 e O, 1 e I): le ricerche tolleranti sono in `SCANSIONE` e `SIMILI` in `js/ricerca.js`.
+- La CSP di `js/lettore.js` sta in `firebase.json`: un processo a parte non eredita quella di `index.html`.
 - Una modifica unita dopo il Merge della Pull Request non arriva al sito: controlla che sia ancora aperta prima di aggiungere altro.
 
 ## Compact instructions

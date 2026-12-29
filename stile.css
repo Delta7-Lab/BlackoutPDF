@@ -62,7 +62,8 @@ textarea{display:block;width:100%;font:16px/1.5 Testo,sans-serif;color:inherit;b
 .dr{position:absolute;background:#000a;outline:2px solid var(--evid);pointer-events:none}
 .bx.via{background:var(--togli)}.dr.togli{background:#fff6;outline:2px dashed var(--togli);z-index:1}
 #barra{display:none}
-#stato{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:#111413;color:#fff;padding:12px 18px;border-radius:3px;max-width:min(92vw,560px);z-index:5;outline:1px solid #fff4}#stato:empty{display:none}
+#avviso{position:fixed;left:50%;bottom:24px;translate:-50% 0;display:flex;align-items:center;gap:18px;background:#111413;color:#fff;padding:12px 18px;border-radius:3px;width:max-content;max-width:min(92vw,560px);z-index:5;outline:1px solid #fff4}#avviso:has(#stato:empty){display:none}
+#ferma{flex:none;border-color:#fff;padding:8px 14px;min-height:44px;font-size:15px}#ferma:hover{border-color:var(--evid)}
 #rilascia{position:fixed;inset:0;background:var(--evid);color:#111413;font:clamp(32px,6vw,80px) Titolo,sans-serif;display:grid;place-items:center;z-index:9;text-align:center}
 @media(max-width:860px){
  #lavoro{display:block}#pagine{padding:4px 10px calc(96px + env(safe-area-inset-bottom))}
@@ -70,7 +71,7 @@ textarea{display:block;width:100%;font:16px/1.5 Testo,sans-serif;color:inherit;b
  #pannello{position:fixed;inset:auto 0 calc(67px + env(safe-area-inset-bottom));height:auto;max-height:calc(88dvh - 67px);border:0;border-top:2px solid var(--inchiostro);z-index:3;visibility:hidden;translate:0 100%;transition:translate .25s,visibility .25s}
  #pannello.su{visibility:visible;translate:0 0}#pannello .esporta{padding-bottom:14px}
  #pannello .scorre{flex:none;overflow:visible}#pannello{overflow:auto;overscroll-behavior:contain}#pannello .esporta{flex:none}#barra button{padding:12px 8px}
- #stato{bottom:calc(84px + env(safe-area-inset-bottom));width:max-content}
+ #avviso{bottom:calc(84px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
 

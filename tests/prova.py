@@ -1,12 +1,18 @@
 """Prove automatiche. Uso: python3 tests/prova.py  (servono reportlab, playwright, pdftotext)"""
-import functools, glob, http.server, os, subprocess, sys, tempfile, threading, time
+import functools, http.server, json, os, subprocess, sys, tempfile, threading, time
 from reportlab.pdfgen import canvas
+import reportlab
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from playwright.sync_api import sync_playwright
 RADICE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..')); T = tempfile.mkdtemp(); errori = []
 FOTO = os.environ.get('FOTO'); TUTTO = os.environ.get('TUTTO')
 class H(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript', '.wasm': 'application/wasm'}
     def log_message(self, *a): pass
+    def end_headers(self):  # come su Firebase: il lettore di scansioni può parlare solo con il sito
+        if self.path.startswith('/js/lettore.js'): self.send_header('Content-Security-Policy', CSP)
+        super().end_headers()
+CSP = next(h['headers'][0]['value'] for h in json.load(open(RADICE + '/firebase.json'))['hosting']['headers'] if h['source'] == '/js/lettore.js')
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=RADICE)); threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{srv.server_port}/'
 def ok(nome, v, extra=''):
@@ -53,6 +59,30 @@ def disponi(f, righe):
     c = canvas.Canvas(f); c.setFont('Helvetica', 11)
     for x, y, l in righe: c.drawString(x, y, l)
     c.save()
+# Scansioni inventate: il testo diventa un'immagine un po' sfocata e con rumore. sopra = testo vero aggiunto al PDF.
+SCANSIONE = [(50, 790, 'Bolletta luce'), (320, 790, 'MARIO ROSSI'), (320, 774, 'Via Garibaldi 12'), (320, 758, '40033 CASALTEST BO'), (50, 700, 'Intestata a'), (220, 700, 'Mario Rossi'), (50, 676, 'Codice fiscale'), (220, 676, 'RSSMRA80A01F205X'), (50, 652, 'POD'), (220, 652, 'IT001E12345678'), (50, 628, 'IBAN'), (220, 628, 'IT60 X054 2811 1010 0000 0123 456'), (50, 604, 'Email'), (220, 604, 'anna@example.com'),
+  (50, 540, 'Consumi F1'), (220, 540, '312 kWh'), (50, 516, 'Totale da pagare 1.234,56 EUR del 10/03/2026'), (50, 492, 'Gentile Cliente, mercato libero')]
+INGLESE = [(50, 790, 'Your electricity bill'), (50, 760, 'Bill to'), (50, 744, 'Oliver Hawthorne'), (50, 728, '48 Marlowe Street'), (50, 712, 'London NW1 6XE'), (50, 680, 'Account number: 55779911'), (50, 650, 'Total due 123.45 GBP on 14 March 2026'), (50, 620, 'Thank you for your payment, the next date is in the letter')]
+def scansione(f, pagine, sopra=None):
+    c = canvas.Canvas(f); font = ImageFont.truetype(os.path.join(os.path.dirname(reportlab.__file__), 'fonts', 'Vera.ttf'), 30); k = 200 / 72
+    for n, (righe, gira) in enumerate(pagine):
+        im = Image.new('L', (1654, 2339), 248); d = ImageDraw.Draw(im)
+        for x, y, l in righe: d.text((x * k, (842 - y) * k), l, font=font, fill=30, anchor='ls')
+        im = Image.blend(im.filter(ImageFilter.GaussianBlur(.7)), Image.effect_noise(im.size, 40), .08 if righe else 0).rotate(gira, expand=True)
+        w, h = im.width / k, im.height / k; c.setPageSize((w, h)); c.drawInlineImage(im, 0, 0, w, h)
+        if sopra: c.drawString(250, 20, sopra)
+        c.showPage()
+    c.save()
+def foto(f, righe):  # foglio fotografato: storto, in ombra, sfocato, con una fascia scura e il testo bianco
+    k = 150 / 72; im = Image.new('L', (1240, 1754), 250); d = ImageDraw.Draw(im); font = lambda z: ImageFont.truetype(os.path.join(os.path.dirname(reportlab.__file__), 'fonts', 'Vera.ttf'), z)
+    for x, y, l in righe: d.text((x * k, (842 - y) * k + 120), l, font=font(23), fill=30, anchor='ls')
+    d.rectangle((0, 0, 1240, 110), fill=55); d.text((700, 60), 'Cliente: GIULIA FERRARI', font=font(25), fill=250, anchor='ls')
+    im = im.rotate(2.2, resample=Image.BICUBIC, fillcolor=190, expand=True).filter(ImageFilter.GaussianBlur(1.1)); im = Image.composite(im, im.point(lambda v: int(v * .72)), Image.linear_gradient('L').resize(im.size)); im.save(T + '/foto.jpg', quality=40)
+    w, h = im.width / k, im.height / k; c = canvas.Canvas(f, pagesize=(w, h)); c.drawImage(T + '/foto.jpg', 0, 0, w, h); c.save()
+def nero(f, n, x0, y0, x1, y1):
+    """Quota di pixel neri in una zona della pagina n, in punti dal basso: controlla l'immagine, non il testo."""
+    subprocess.run(['pdftoppm', '-r', '100', '-f', str(n), '-l', str(n), '-gray', '-singlefile', f, T + '/px'], check=True); im = Image.open(T + '/px.pgm'); k = 100 / 72
+    p = list(im.crop((int(x0 * k), int(im.height - y1 * k), int(x1 * k), int(im.height - y0 * k))).tobytes()); return sum(v < 60 for v in p) / len(p)
 def testo(f): return ' '.join(subprocess.run(['pdftotext', '-layout', f, '-'], capture_output=True, text=True).stdout.split())
 def fermo(pg):
     for _ in range(600):
@@ -152,6 +182,36 @@ with sync_playwright() as p:
     p2.check('#ricorda'); p2.fill('#parole', 'Pallino\nFuffi'); p2.wait_for_timeout(500); p2.reload(); ok('parole: restano se richiesto', p2.input_value('#parole') == 'Pallino\nFuffi')
     if FOTO: apri(p2, 'bolletta.pdf'); p2.screenshot(path=FOTO + '/12-parole.png'); p2.reload()
     apri(p2, 'bolletta.pdf'); p2.uncheck('#ricorda'); ok('parole: tolta la spunta spariscono', salvato(p2) == []); p2.check('#ricorda'); p2.reload(); p2.once('dialog', lambda d: d.accept()); p2.click('#inizio .cancella'); ok('parole: cancella tutto anche dalla pagina iniziale', salvato(p2) == [] and p2.input_value('#parole') == ''); cx2.close()
+    # Scansioni
+    motore = lambda: [u.rsplit('/', 1)[1] for u in rete if '/vendor/ocr/' in u]
+    ok('scansioni: il lettore non si scarica finché non serve', motore() == [], motore())
+    scansione(T + '/bianca.pdf', [([], 0)]); apri(pg, 'bianca.pdf'); ok('pagina bianca: nessun avviso e nessun lettore', pg.inner_text('#stato') == '' and motore() == [], pg.inner_text('#stato'))
+    VIA = ['Mario', 'Rossi', 'Garibaldi', 'CASALTEST', '40033', 'RSSMRA', '12345678', 'IT60', '2811', '0123', 'anna', 'example']; RESTA = ['312 kWh', '1.234,56', '10/03/2026', 'Codice fiscale', 'mercato libero']
+    scansione(T + '/scan.pdf', [(SCANSIONE, 0), (SCANSIONE, 90), (SCANSIONE, 180)]); pg.set_input_files('#files', T + '/scan.pdf'); pg.wait_for_timeout(150); ok('scansione: durante la lettura non si può creare il PDF', pg.is_disabled('#salva') and pg.evaluate("document.querySelector('#lavoro').inert")); fermo(pg)
+    ok('scansione: lo dice', '3 pages are scans' in pg.inner_text('#stato') and pg.locator('.titoletto', has_text='scan, check').count() == 3 and not pg.is_visible('#ferma'), pg.inner_text('#stato'))
+    ok('scansione: tipo riconosciuto', pg.input_value('.tipo select') == 'bolletta')
+    if FOTO: pg.wait_for_timeout(500); pg.screenshot(path=FOTO + '/14-scansione.png')
+    esporta(pg, T + '/t.pdf', True)
+    for n in (1, 2, 3):
+        x = ' '.join(subprocess.run(['pdftotext', '-layout', '-f', str(n), '-l', str(n), T + '/t.pdf', '-'], capture_output=True, text=True).stdout.split())
+        ok(f'scansione, pagina {n}: dati coperti', x and not any(w.lower() in x.lower() for w in VIA), x); ok(f'scansione, pagina {n}: il resto si legge', all(w in x for w in RESTA), [w for w in RESTA if w not in x] + [x])
+        zone = [nero(T + '/t.pdf', n, *z) for z in ((321, 790, 395, 798), (221, 700, 275, 708), (221, 676, 325, 684), (221, 652, 300, 660), (221, 628, 400, 636))]; ok(f'scansione, pagina {n}: neri i pixel di nome e codici', min(zone) > .97, zone); ok(f'scansione, pagina {n}: consumi visibili', nero(T + '/t.pdf', n, 220, 538, 270, 552) < .5)
+    ok('scansione: letta con i file del sito, in italiano', any('ita.' in u for u in motore()) and any('.wasm' in u for u in motore()), motore())
+    scansione(T + '/numero.pdf', [(SCANSIONE, 0)], 'Pagina 1 di 1'); apri(pg, 'numero.pdf'); esporta(pg, T + '/t.pdf', True); x = testo(T + '/t.pdf'); ok('scansione con il numero di pagina aggiunto', 'Pagina 1 di 1' in x and '312 kWh' in x and not any(w.lower() in x.lower() for w in VIA), x)
+    foto(T + '/foto.pdf', SCANSIONE); apri(pg, 'foto.pdf')
+    if FOTO: pg.screenshot(path=FOTO + '/16-foto.png')
+    esporta(pg, T + '/t.pdf', True); x = testo(T + '/t.pdf'); ok('foto storta e in ombra: dati coperti', not any(w.lower() in x.lower() for w in VIA + ['Giulia', 'Ferrari']), x); ok('foto storta e in ombra: il resto si legge', all(w in x for w in ('312', '1.234,56', 'Cliente:', 'Codice fiscale')), x)
+    scansione(T + '/inglese.pdf', [(INGLESE, 0)]); apri(pg, 'inglese.pdf'); esporta(pg, T + '/t.pdf', True); x = testo(T + '/t.pdf'); ok('scansione in inglese', all(w in x for w in ('123.45', '14 March 2026')) and not any(w in x for w in ('Oliver', 'Hawthorne', 'Marlowe', 'London', '55779911')), x)
+    male = pg.evaluate("""async()=>{const {find}=await import('./js/ricerca.js'),{fold}=await import('./js/testo.js'),o={};
+      for(const [t,w] of [['ITO01E12345678'],['RSSMRA8OAO1F2O5X'],['IT6O XO54 2811 1O10 0000 0123 456'],['1OO9988776'],['R0ssi','Rossi'],['it is a letter from the bank to all of you']]){const m=[...t].map((_,i)=>i),st={s:t,f:fold(t),m};
+        o[t]=find({st:[st,st],G:m.map(i=>({x0:i,x1:i+1,y0:0,y1:1,oy:0,h:1})),persone:[],scansione:new Map(m.map(i=>[i,0]))},w?[w]:[],new Set,new Set).hit.size===t.length}return o}""")
+    ok('scansione: codici letti con una O al posto dello zero', list(male.values()) == [True] * 5 + [False], male)
+    p3 = cx.browser.new_context(service_workers='block').new_page(); p3.route('**/vendor/ocr/**', lambda r: r.abort()); p3.goto(URL); apri(p3, 'scan.pdf'); ok('lettore non disponibile: lo dice e si copre a mano', "didn't load" in p3.inner_text('#stato') and "3 scanned pages weren't read" in p3.inner_text('#stato') and p3.locator('.pg').count() == 3, p3.inner_text('#stato')); p3.unroute_all(behavior='ignoreErrors'); p3.context.close()
+    p3 = cx.browser.new_context(service_workers='block').new_page(); p3.route('**/vendor/ocr/ita*', lambda r: None); p3.route('**/vendor/ocr/eng*', lambda r: None); p3.goto(URL); p3.set_input_files('#files', T + '/scan.pdf'); p3.wait_for_selector('#ferma', state='visible')
+    if FOTO: p3.screenshot(path=FOTO + '/15-lettura.png')
+    p3.click('#ferma'); fermo(p3); ok('la lettura si può interrompere', "3 scanned pages weren't read" in p3.inner_text('#stato') and not p3.is_visible('#ferma'), p3.inner_text('#stato')); p3.unroute_all(behavior='ignoreErrors'); p3.context.close()
+    fermata = pg.evaluate("""async()=>{const {lettore}=await import('./js/scansioni.js'),{open}=await import('./js/libreria.js'),D=await open(new Uint8Array(await (await fetch('esempio.pdf')).arrayBuffer())),l=lettore('it',()=>{}),r=l.leggi(await D.d.getPage(1)).then(()=>'letta',e=>e.message);l.chiudi();return await Promise.race([r,new Promise(k=>setTimeout(()=>k('bloccata'),4000))])}""")
+    ok('interrompere subito non blocca l\'app', fermata == 'fermo', fermata)
     # Una parola scritta vince su ciò che era stato scoperto prima, non su ciò che si scopre dopo
     pg.set_input_files('#files', T + '/in.pdf'); pg.wait_for_timeout(1500); fermo(pg)
     def sopra(x, y): return pg.evaluate("([x,y])=>{const p=document.querySelector('.pg').getBoundingClientRect(),k=p.width/595.28;return [...document.querySelectorAll('.pg')[0].querySelectorAll('.bx')].findIndex(e=>{const r=e.getBoundingClientRect(),a=p.x+x*k,b=p.y+y*k;return a>=r.left&&a<=r.right&&b>=r.top&&b<=r.bottom})}", [x, y])
@@ -178,7 +238,7 @@ with sync_playwright() as p:
     pg.check('#visto'); fatti = []; pg.on('download', lambda d: fatti.append(d)); pg.click('#salva'); pg.wait_for_timeout(300); fermo(pg); pg.wait_for_timeout(800)
     ok('due PDF, senza il nome originale', len(fatti) == 2 and not any(b'gennaio' in open(d.path(), 'rb').read() or 'gennaio' in d.suggested_filename for d in fatti))
     ok('solo indirizzi dell\'app', all(u.startswith((URL, 'blob:', 'data:')) for u in rete), [u for u in rete if not u.startswith((URL, 'blob:', 'data:'))]); ok('nessun errore', not log, log)
-    cx.set_offline(True); srv.shutdown(); srv.server_close(); pg.goto(URL); pg.click('#esempio'); fermo(pg); ok('funziona senza internet', pg.locator('.bx').count() > 8); cx.close()
+    cx.set_offline(True); srv.shutdown(); srv.server_close(); pg.goto(URL); pg.click('#esempio'); fermo(pg); ok('funziona senza internet', pg.locator('.bx').count() > 8); apri(pg, 'scan.pdf'); ok('legge le scansioni senza internet, dopo la prima volta', '3 pages are scans' in pg.inner_text('#stato'), pg.inner_text('#stato')); cx.close()
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', srv.server_port), functools.partial(H, directory=RADICE)); threading.Thread(target=srv.serve_forever, daemon=True).start()
     cx = b.new_context(**{**p.devices['iPhone 13'], 'color_scheme': 'dark'}, service_workers='block'); pg = cx.new_page(); pg.goto(URL); pg.wait_for_timeout(3000)
     if FOTO: pg.screenshot(path=FOTO + '/3-tel.png')
@@ -192,7 +252,9 @@ with sync_playwright() as p:
     pg.tap('#vai'); pg.wait_for_timeout(300)
     if FOTO: pg.screenshot(path=FOTO + '/7-tel.png')
     pg.tap('#apri'); pg.wait_for_timeout(400); n = pg.locator('.bx').count(); r = pg.query_selector('.pg').bounding_box(); k = r['width'] / 595.28; pg.touchscreen.tap(r['x'] + 90 * k, r['y'] + 66 * k); pg.wait_for_timeout(200); ok('telefono: tocco su una parola', pg.locator('.bx').count() == n + 1)
-    pg.goto(URL + 'privacy.html'); 
+    pg.route('**/vendor/ocr/*.traineddata.gz', lambda r: None); pg.goto(URL); pg.set_input_files('#files', T + '/scan.pdf'); pg.wait_for_selector('#ferma', state='visible'); pg.wait_for_function('() => /scan/.test(document.querySelector("#stato").textContent)'); r = pg.query_selector('#avviso').bounding_box(); ok('telefono: l\'avviso di lettura sta nello schermo', r['x'] >= 0 and r['x'] + r['width'] <= 390 and r['y'] + r['height'] <= 664, r)
+    if FOTO: pg.screenshot(path=FOTO + '/17-tel-lettura.png')
+    pg.unroute_all(behavior='ignoreErrors'); pg.goto(URL + 'privacy.html')
     if FOTO: pg.screenshot(path=FOTO + '/6-privacy.png')
     b.close()
 print('TUTTO A POSTO' if not errori else f'{len(errori)} PROBLEMI'); sys.exit(bool(errori))
