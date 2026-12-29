@@ -15,10 +15,22 @@ App statica in inglese e italiano (niente build, niente framework) che copre per
 - `vendor/pdfjs` copia di pdfjs-dist 6.2.108
 
 ## Prima di ogni modifica pubblicata
-- `python3 tests/prova.py` deve finire con TUTTO A POSTO (`FOTO=cartella` salva le schermate)
+- `python3 tests/prova.py` deve finire con TUTTO A POSTO (mostra solo gli errori; `TUTTO=1` le mostra tutte, `FOTO=cartella` salva le schermate)
 - Cambi in `vendor/`, `fonts/`, `icons/`: aumenta `VERSIONE` in `sw.js`, altrimenti restano i file vecchi. File nuovi: aggiungili a `BASE`.
 - Lavora su un ramo e apri una Pull Request: il Merge lo fa Alessandro. Riepilogo semplice, con il link al sito alla fine.
 
-## Da fare
-- [ ] Riconoscere meglio documenti non italiani (indirizzi, IBAN di altri paesi)
-- [ ] Riconoscere il testo nelle scansioni (OCR locale)
+## Come si lavora
+- Cosa resta da fare e in che ordine: `PLAN.md`. Una fase per chat, le decisioni importanti si scrivono lì.
+- Per un errore: prima riproducilo con una prova che fallisce, poi correggi solo la causa confermata.
+- "Fatto" vuol dire prova passata, e schermata guardata se cambia l'aspetto.
+- Per la grafica usa la skill taste (design-taste-frontend). Giallo evidenziatore, nero pennarello, bianco carta.
+- Non leggere `vendor/` né i file `.woff`: sono grandi e non si modificano.
+
+## Trappole già incontrate
+- Sul telefono il clic che segue il tocco cade sul riquadro appena creato: c'è `toccata` in `js/app.js`.
+- `delta7-lab.github.io` è condiviso da più app: in `sw.js` cancella solo le cache di questa.
+- Il testo dei PDF può avere lettere spaziate, ruotate o doppie: si cerca sempre in entrambi gli ordini di lettura.
+- Una modifica unita dopo il Merge della Pull Request non arriva al sito: controlla che sia ancora aperta prima di aggiungere altro.
+
+## Compact instructions
+Conserva: fase in corso, ramo e Pull Request aperti, prove fallite, decisioni di Alessandro.

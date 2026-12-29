@@ -3,14 +3,14 @@ import functools, glob, http.server, os, subprocess, sys, tempfile, threading, t
 from reportlab.pdfgen import canvas
 from playwright.sync_api import sync_playwright
 RADICE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..')); T = tempfile.mkdtemp(); errori = []
-FOTO = os.environ.get('FOTO')
+FOTO = os.environ.get('FOTO'); TUTTO = os.environ.get('TUTTO')
 class H(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript', '.wasm': 'application/wasm'}
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=RADICE)); threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{srv.server_port}/'
 def ok(nome, v, extra=''):
-    print('ok  ' if v else 'NO  ', nome, extra if not v else ''); 
+    if not v or TUTTO: print('ok  ' if v else 'NO  ', nome, str(extra)[:1500] if not v else '')
     if not v: errori.append(nome)
 def doc(f):
     c = canvas.Canvas(f); c.setTitle('Bolletta Mario Rossi'); c.setAuthor('Mario Rossi'); c.setFont('Helvetica', 12)
@@ -38,7 +38,7 @@ with sync_playwright() as p:
     nomi = set(); larghezze = []
     for _ in range(150):
         nomi.add(pg.evaluate("(b=>b.classList.length===1?b.textContent:'')(document.querySelector('.barra'))")); pg.wait_for_timeout(60)
-    nomi.discard(''); print('    nomi nel titolo:', sorted(nomi)); ok('il nome nel titolo cambia', len(nomi) >= 2)
+    nomi.discard(''); TUTTO and print('    nomi nel titolo:', sorted(nomi)); ok('il nome nel titolo cambia', len(nomi) >= 2)
     ok('testo selezionabile già attivo', pg.is_checked('#strato'))
     ok('inglese come lingua di partenza', pg.inner_text('.scegli >> nth=0') == 'Choose a PDF'); pg.click('#lingua'); ok('si passa in italiano', pg.inner_text('.scegli >> nth=0') == 'Scegli un PDF' and pg.evaluate('document.documentElement.lang') == 'it')
     ok('nessun testo mancante', pg.evaluate("[...document.querySelectorAll('[data-t]')].every(e=>e.textContent&&e.textContent!=='undefined')")); pg.click('#lingua')
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     ok('esempio: dati coperti senza scrivere nulla', not any(w in x for w in ('Rossi', 'ROSSI', 'Mario', 'MARIO', 'Roma', '40100', 'RSSMRA', '1009988776', 'IT001E', '@', '333', 'Banca')), x)
     ok('esempio: consumi leggibili', all(w in x for w in ('89,30', '31 kWh', 'December')), x)
     doc(T + '/in.pdf'); pg.set_input_files('#files', T + '/in.pdf'); pg.wait_for_timeout(1500); fermo(pg)
-    voci = pg.eval_on_selector_all('.voci button', 'e=>e.map(x=>x.textContent)'); print('    trovati:', voci)
+    voci = pg.eval_on_selector_all('.voci button', 'e=>e.map(x=>x.textContent)'); TUTTO and print('    trovati:', voci)
     ok('nome fuori elenco riconosciuto dal codice fiscale', 'Turmani Kwame' in voci)
     r = pg.query_selector('.pg').bounding_box(); k = r['width'] / 595.28
     pg.evaluate('scrollTo(0,600)'); r = pg.query_selector('.pg').bounding_box(); n = pg.locator('.bx').count()
@@ -90,4 +90,4 @@ with sync_playwright() as p:
     pg.goto(URL + 'privacy.html'); 
     if FOTO: pg.screenshot(path=FOTO + '/6-privacy.png')
     b.close()
-print('\nTUTTO A POSTO' if not errori else f'\n{len(errori)} PROBLEMI'); sys.exit(bool(errori))
+print('TUTTO A POSTO' if not errori else f'{len(errori)} PROBLEMI'); sys.exit(bool(errori))
