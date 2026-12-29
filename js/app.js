@@ -1,4 +1,4 @@
-import {getLib, open, paint} from './libreria.js';
+import {getLib, open, paint, vista} from './libreria.js';
 import {glyphs, streams} from './testo.js';
 import {CATS, find, rects, covered, trovaPersone, fold, alnum, wordRe, propria} from './ricerca.js';
 import {build} from './nuovo-pdf.js';
@@ -6,6 +6,7 @@ import {t as tr, lingua, traduci, cambia} from './lingua.js';
 import {avvia} from './titolo.js';
 import {TIPI, IN_PIU, datiDi, accesa, riconosci, regole, regola, dopo} from './tipi.js';
 import * as memoria from './memoria.js';
+import {daLeggere, lettore} from './scansioni.js';
 
 const $ = i => document.getElementById(i), nuovo = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 let docs = [], pages = [], occupato = false, pronti = [], attesa;
@@ -35,7 +36,7 @@ function scopriLettere(p, ids) { const s = scritte(); for (const i of ids) { p.o
 function ricoperte(p) {
   const r = new Set, ora = scritte(); if (!p.off.size) return r;
   for (const s of p.off.values()) for (const k of s) if (!ora.has(k)) s.delete(k);   // tolta dall'elenco: se la riscrivi conta come nuova
-  for (const w of parole()) { const k = alnum(w), re = wordRe(w); if (re) for (const { f, m } of p.st) for (const x of f.matchAll(re))
+  for (const w of parole()) { const k = alnum(w), re = wordRe(w, !!p.scansione); if (re) for (const { f, m } of p.st) for (const x of f.matchAll(re))
     for (let j = x.index; j < x.index + x[0].length; j++) if (p.off.has(m[j]) && !p.off.get(m[j]).has(k)) r.add(m[j]); }
   return r;
 }
@@ -76,7 +77,7 @@ $('aggiungi').onsubmit = ev => {
   ev.preventDefault(); const e = $('etichetta').value.replace(/\s+/g, ' ').replace(/[\s:.]+$/, '').trim(), c = $('dove').value, dico = t => $('aggiunta').textContent = t;
   if (alnum(e).length < 2) return dico(tr('corta')); if (sembraDato(e)) return dico(tr('sembra'));
   const r = regola({ c, e }), trovati = new Set, tt = presenti();
-  for (const p of pages) for (const st of p.st) for (const m of dopo(st, st === p.st[1] ? p.G : null, r)) { trovati.add(m[0]); for (let i = m.index; i < m.index + m[0].length; i++) p.off.delete(st.m[i]); }   // vince l'ultima azione
+  for (const p of pages) for (const st of p.st) for (const m of dopo(st, st === p.st[1] ? p.L : null, r)) { trovati.add(m[0]); for (let i = m.index; i < m.index + m[0].length; i++) p.off.delete(st.m[i]); }   // vince l'ultima azione
   if (!trovati.size) return dico(tr('niente', e));
   const bene = tt.map(t => memoria.aggiungi(t, c, e)).every(Boolean); $('etichetta').value = ''; aggiorna(); dico(tr('aggiunta', [...trovati].slice(0, 3))); salvato(bene);
 };
@@ -94,7 +95,7 @@ const STOP = new Set('viale piazza corso largo strada vicolo piazzale della dell
 function avvisi() {  // "Mario Rossi" nascosto, ma "Rossi" compare ancora da solo
   const resta = new Set;
   for (const w of parole()) { const ks = w.split(/\s+/); if (ks.length > 1) for (const k of ks) { const a = alnum(k); if (a.length < 4 || /^\d+$/.test(a) || STOP.has(a)) continue;
-    if (pages.some(p => [...p.st[0].f.matchAll(wordRe(k))].some(m => { const g = p.st[0].m[m.index]; return g >= 0 && !covered(p, p.G[g]); }))) resta.add(k); } }
+    if (pages.some(p => [...p.st[0].f.matchAll(wordRe(k, !!p.scansione))].some(m => { const g = p.st[0].m[m.index]; return g >= 0 && !covered(p, p.G[g]); }))) resta.add(k); } }
   $('avvisi').textContent = '';
   for (const k of resta) { const d = nuovo('div', 'avviso', tr('resta', k)), b = nuovo('button', '', tr('copri')); b.onclick = () => { $('parole').value = $('parole').value.trimEnd() + '\n' + k; aggiorna(); }; d.append(b); $('avvisi').append(d); }
 }
@@ -135,7 +136,7 @@ function collega(p) {
 }
 // Disegna solo le pagine vicine allo schermo e libera le altre: serve ai telefoni con poca memoria.
 const vicine = new IntersectionObserver(es => { for (const e of es) { const p = pages.find(p => p.el === e.target); if (!p) continue; p.vicina = e.isIntersecting;
-  if (p.vicina && !p.tela) { p.tela = true; paint(p.page, Math.min(2, (matchMedia('(max-width:860px)').matches ? 1100 : 1700) / p.W)).then(c => { if (p.vicina) p.el.prepend(c); else { c.width = 0; p.tela = false; } }).catch(() => { p.tela = false; }); }
+  if (p.vicina && !p.tela) { p.tela = true; paint(p.page, Math.min(2, (matchMedia('(max-width:860px)').matches ? 1100 : 1700) / p.W), p.giro).then(c => { if (p.vicina) p.el.prepend(c); else { c.width = 0; p.tela = false; } }).catch(() => { p.tela = false; }); }
   else if (!p.vicina && p.tela) { const c = p.el.querySelector('canvas'); if (c) { c.remove(); c.width = 0; p.tela = false; } } } }, { rootMargin: '1200px' });
 
 /* ---- Nome del file: resta solo sullo schermo, non entra mai nel PDF creato ---- */
@@ -161,28 +162,37 @@ addEventListener('scroll', corrente, { passive: true });
 /* ---- Apertura dei file ---- */
 async function carica(files) {
   files = [...files].filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)); if (!files.length) return stato(tr('solopdf'), 5000); if (occupato) return;
-  occupato = true; vicine.disconnect(); docs.forEach(d => d.task.destroy()); docs = []; pages = []; skip.clear(); tolte.clear(); $('pagine').textContent = ''; $('aggiunta').textContent = '';
-  const male = []; let foto = 0;
+  occupato = true; $('visto').checked = false; $('salva').disabled = true; $('lavoro').inert = true; vicine.disconnect(); docs.forEach(d => d.task.destroy()); docs = []; pages = []; skip.clear(); tolte.clear(); $('pagine').textContent = ''; $('aggiunta').textContent = '';
+  const male = []; let foto = 0, lette = 0, saltate = 0, perche = '', ocr = null, fase;
+  $('ferma').onclick = () => { perche = 'fermata'; ocr?.chiudi(); };
   try {
     await getLib();
     for (const [n, f] of files.entries()) try {
       const D = await open(new Uint8Array(await f.arrayBuffer())), mie = [];
       for (let i = 1; i <= D.d.numPages; i++) {
         stato(tr('leggo', i, D.d.numPages, n + 1, files.length));
-        const page = await D.d.getPage(i), vp = page.getViewport({ scale: 1 }), G = await glyphs(page), st = streams(G); st.forEach(s => s.f = fold(s.s)); if (G.length < 5) foto++;
-        mie.push({ page, W: vp.width, H: vp.height, G, st, on: new Set, off: new Map, man: [], box: [], doc: docs.length, n: i });
+        const page = await D.d.getPage(i); let G = await glyphs(page), L = G, giro = 0, scansione = null, vp = vista(page, 1);
+        if (daLeggere(G, vp.width, vp.height)) {
+          let r; if (!perche) try {
+            fase = () => stato(tr('leggoscan', i, D.d.numPages)); ocr ??= lettore(lingua(), pronto => pronto ? fase() : stato(tr('scarico'))); $('ferma').hidden = false; r = await ocr.leggi(page);
+            if (r) { giro = r.giro; if (giro) { G = await glyphs(page, giro); vp = vista(page, 1, giro); } L = [...G]; const di = r.unisci(G, L); if (di.size) { scansione = di; lette++; } else if (G.length < 5) foto++; }
+          } catch (x) { if (!perche) { console.warn(x.message); perche = 'nolettore'; } }
+          if (r === undefined) saltate++;   // null invece è una pagina bianca: niente da coprire
+        }
+        const st = streams(L); st.forEach(s => s.f = fold(s.s));
+        mie.push({ page, giro, scansione, W: vp.width, H: vp.height, G, L, st, on: new Set, off: new Map, man: [], box: [], doc: docs.length, n: i });
       }
       const chi = trovaPersone(mie); D.nome = f.name; D.tipo = riconosci(mie); docs.push(D);
       for (const p of mie) { p.persone = chi; p.el = nuovo('div', 'pg'); p.el.style.aspectRatio = p.W + '/' + p.H;
-        const h = nuovo('p', 'titoletto'); h.append(nomeFile(f.name), nuovo('span', '', tr('titolo', p.n, mie.length))); $('pagine').append(h, p.el); pages.push(p); collega(p); }
+        const h = nuovo('p', 'titoletto'); h.append(nomeFile(f.name), nuovo('span', '', tr('titolo', p.n, mie.length) + (p.scansione ? ' · ' + tr('scansione') : ''))); $('pagine').append(h, p.el); pages.push(p); collega(p); }
     } catch (x) { male.push(tr(x.name === 'PasswordException' ? 'chiuso' : 'rotto', f.name)); }
     if (pages.length) { $('inizio').hidden = true; $('lavoro').hidden = false; scrollTo(0, 0); elenca(); aggiorna(); pages.forEach(p => vicine.observe(p.el)); }
-    if (foto) male.push(tr('foto', foto));
+    if (lette) male.push(tr('lette', lette)); if (saltate) male.push((perche === 'nolettore' ? tr(perche) + ' ' : '') + tr('saltate', saltate)); if (foto) male.push(tr('foto', foto));
     if (pages.length) { const s = avvisaSpente(); if (s) male.push(s); }
     stato(male.join(' '), 9000);
   } catch (x) { console.error(x); stato(tr('vecchio')); }
   if (!pages.length) { $('inizio').hidden = false; $('lavoro').hidden = true; }
-  occupato = false; $('files').value = '';
+  ocr?.chiudi(); $('ferma').hidden = true; $('lavoro').inert = false; occupato = false; $('files').value = '';
 }
 document.querySelectorAll('.scegli').forEach(b => b.onclick = () => $('files').click());
 $('files').onchange = e => carica(e.target.files);

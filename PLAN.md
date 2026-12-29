@@ -39,10 +39,13 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Verifica: un documento inventato per tipo riconosciuto; una voce aggiunta resta dopo la ricarica e copre un secondo documento; "cancella tutto" non lascia niente.
 
 ## Fase 3: scansioni
-- [ ] Fatta
+- [x] Fatta (29 dicembre 2026)
 - Obiettivo: leggere il testo delle pagine che sono solo immagini, sempre sul dispositivo.
-- Da decidere prima con Alessandro: il motore OCR pesa diversi MB. Proposta: scaricarlo dal nostro sito solo quando serve.
-- File: `vendor/`, `js/testo.js`, `js/app.js`, `sw.js`
+- Deciso da Alessandro (29 dicembre 2026): il motore OCR si scarica dal nostro sito solo quando serve. Circa 2,5 MB la prima volta in italiano, poi resta sul dispositivo e funziona anche senza internet.
+- Lingue: italiano, inglese, tedesco, francese, spagnolo. Si legge nella lingua dell'app e, se il documento è in un'altra, si scarica anche quella.
+- Pagine storte, girate o in ombra vengono raddrizzate per la lettura. Quelle girate di 90 o 180 gradi escono dritte anche nel nuovo PDF.
+- Limite noto: scrittura a mano e foto molto sfocate possono sfuggire. L'app segna le pagine scansionate con «controlla bene».
+- File: `vendor/ocr/`, `js/scansioni.js`, `js/lettore.js`, `js/ricerca.js`, `js/testo.js`, `js/app.js`, `sw.js`, `firebase.json`
 - Verifica: una pagina scansionata inventata con nome e codice fiscale coperti; nessuna richiesta fuori dal sito.
 
 ## Fase 4: QR e codici a barre
@@ -63,6 +66,9 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Proposta: durante la beta tutto gratis, con la scritta "Beta". Ricerca automatica e cancellazione vera restano sempre gratuite.
 - Da decidere: prezzo, pagamento, attivazione, cosa altro va nella Pro. La regola "nessun dato esce dal dispositivo" vale anche per la Pro.
 - Attenzione: il codice è pubblico e gira tutto nel browser, quindi un limite si può aggirare.
+
+## Errori noti, da correggere
+- «Via dei Mille 27» resta visibile, anche nei PDF normali: dopo «Via» la ricerca vuole una maiuscola (`via` in `js/ricerca.js`). Trovato il 29 dicembre 2026 durante la Fase 3.
 
 ## Idee non decise
 - Annulla e ripeti
