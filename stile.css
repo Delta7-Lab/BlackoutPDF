@@ -62,10 +62,10 @@ summary{cursor:pointer;padding:10px 0;min-height:44px;font-weight:500}#aggiungi 
 .gomma .pg{cursor:pointer}
 .disegna .pg,.gomma .pg{touch-action:none}
 .pg canvas{display:block;width:100%;height:100%}
-.bx{position:absolute;min-height:0;padding:0;border:0;border-radius:0;background:#000}
-.bx:hover,.bx:focus-visible{background:var(--togli)}.bx:active{transform:none}.bx.mostra{background:var(--evid);outline:2px solid #111413}
+.bx{position:absolute;min-height:0;padding:0;border:0;border-radius:0;--nero:#000;background:var(--nero);box-shadow:0 0 0 .7px var(--nero)}   /* il filo copre l'arrotondamento dello schermo: il nuovo PDF non ne ha bisogno */
+.bx:hover,.bx:focus-visible{--nero:var(--togli);background:var(--nero)}.bx:active{transform:none}.bx.mostra{background:var(--evid);outline:2px solid #111413}
 .dr{position:absolute;background:#000a;outline:2px solid var(--evid);pointer-events:none}
-.bx.via{background:var(--togli)}.dr.togli{background:#fff6;outline:2px dashed var(--togli);z-index:1}
+.bx.via{--nero:var(--togli)}.dr.togli{background:#fff6;outline:2px dashed var(--togli);z-index:1}
 #avviso{position:fixed;left:50%;bottom:24px;translate:-50% 0;display:flex;align-items:center;gap:18px;background:#111413;color:#fff;padding:12px 18px;border-radius:3px;width:max-content;max-width:min(92vw,560px);z-index:5;outline:1px solid #fff4}#avviso:has(#stato:empty){display:none}
 #ferma{flex:none;border-color:#fff;padding:8px 14px;min-height:44px;font-size:15px}#ferma:hover{border-color:var(--evid)}
 #rilascia{position:fixed;inset:0;background:var(--evid);color:#111413;font:clamp(32px,6vw,80px) Titolo,sans-serif;display:grid;place-items:center;z-index:9;text-align:center}

@@ -85,7 +85,7 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Attenzione: il codice è pubblico e gira tutto nel browser, quindi un limite si può aggirare.
 
 ## Errori noti, da correggere
-- Le code delle lettere (g, p, @) spuntano di poco sotto il riquadro nero. La parola non si legge, ma il riquadro deve coprirle. Trovato il 29 dicembre 2026.
+- Nessuno.
 
 ## Idee non decise
 - Annulla e ripeti
