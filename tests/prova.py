@@ -65,6 +65,22 @@ with sync_playwright() as p:
     esporta(pg, T + '/b.pdf', False); ok('senza testo copiabile', not subprocess.run(['pdftotext', T + '/b.pdf', '-'], capture_output=True, text=True).stdout.strip())
     ok('nome del file sopra la pagina', pg.inner_text('.titoletto >> nth=0').replace('\n', '').startswith('in.pdf'))
     pg.evaluate('scrollTo(0,0)'); r = pg.query_selector('.pg').bounding_box(); n = pg.locator('.bx').count(); destro(45, 70, 300, 105); ok('tasto destro: scopre il testo', pg.locator('.bx').count() == n - 2, f"{n} {pg.locator('.bx').count()}")
+    # Una parola scritta vince su ciò che era stato scoperto prima, non su ciò che si scopre dopo
+    pg.set_input_files('#files', T + '/in.pdf'); pg.wait_for_timeout(1500); fermo(pg)
+    def sopra(x, y): return pg.evaluate("([x,y])=>{const p=document.querySelector('.pg').getBoundingClientRect(),k=p.width/595.28;return [...document.querySelectorAll('.pg')[0].querySelectorAll('.bx')].findIndex(e=>{const r=e.getBoundingClientRect(),a=p.x+x*k,b=p.y+y*k;return a>=r.left&&a<=r.right&&b>=r.top&&b<=r.bottom})}", [x, y])
+    def scrivi(t): pg.fill('#parole', t); pg.wait_for_timeout(500)
+    R = (65, 72)  # "ROSSI" nella seconda riga
+    def scopri(): pg.locator('.pg >> nth=0').locator('.bx').nth(sopra(*R)).click(); pg.wait_for_timeout(100)
+    ok('parola: coperta in partenza', sopra(*R) >= 0); scopri(); ok('parola: un clic la scopre', sopra(*R) < 0)
+    scrivi('Rossi'); ok('parola scritta dopo averla scoperta: coperta', sopra(*R) >= 0)
+    esporta(pg, T + '/c.pdf', True); x = subprocess.run(['pdftotext', T + '/c.pdf', '-'], capture_output=True, text=True).stdout; ok('parola scritta dopo: assente dal PDF creato', 'rossi' not in x.lower() and 'MARIO' in x, x)
+    if sopra(*R) >= 0: scopri()
+    ok('parola scoperta dopo averla scritta: resta visibile', sopra(*R) < 0)
+    scrivi('Rossi\nKwame'); ok('scrivere altro non la ricopre', sopra(*R) < 0)
+    scrivi('Kwame'); scrivi('Kwame\nRossi'); ok('parola tolta e riscritta: coperta', sopra(*R) >= 0)
+    if sopra(*R) >= 0: scopri()
+    scrivi('Kwame\nRossi\nRossi Mar'); ok('parola a metà: per ora copre', sopra(*R) >= 0); scrivi('Kwame\nRossi\nRossi Marta'); ok('una parola scritta a metà non lascia tracce', sopra(*R) < 0)
+    scrivi('')
     pg.set_input_files('#files', T + '/in.pdf'); pg.wait_for_timeout(1500); fermo(pg)
     pg.click('.voci button >> text="Mario Rossi"') if pg.locator('.voci button >> text="Mario Rossi"').count() else None
     ok('una voce si può togliere', pg.locator('.voci [aria-pressed=false]').count() == 1)
