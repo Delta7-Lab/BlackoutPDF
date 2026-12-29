@@ -15,13 +15,13 @@ export function avvia(bottone, inizio) {
   dati = nuovi(); scrivi(99); if (calmo.matches) bottone.classList.add('coperto');
   (async () => {
     for (;;) {
-      await attendi(1500); await vivo();
+      await attendi(1500); await vivo();                                            // si ferma solo qui, a nome scoperto: mai con la barra nera
       bottone.classList.add('coperto');                                             // le barre arrivano mentre i caratteri si rimescolano
       for (let i = 0; i < 7; i++) { scrivi(0); await attendi(65); }
       await attendi(250); bottone.classList.add('nascosto'); dati = nuovi();                          // un nome più lungo spunterebbe dalla barra
       const prima = pezzi.map(e => e.offsetWidth); scrivi(99); pezzi.forEach(e => e.style.width = 'auto'); const dopo = pezzi.map(e => e.offsetWidth);
       pezzi.forEach((e, i) => e.style.width = prima[i] + 'px'); bottone.offsetWidth; pezzi.forEach((e, i) => e.style.width = dopo[i] + 'px');   // le barre si adattano ai nuovi dati
-      await attendi(650); await vivo(); pezzi.forEach(e => e.style.width = ''); bottone.classList.remove('nascosto');
+      await attendi(650); pezzi.forEach(e => e.style.width = ''); bottone.classList.remove('nascosto');
       bottone.classList.add('via'); bottone.classList.remove('coperto');            // le barre escono e i dati si ricompongono
       for (let k = 0; k <= Math.max(...dati.map(d => d.length)); k++) { scrivi(k); await attendi(60); }
       scrivi(99); bottone.classList.remove('via');

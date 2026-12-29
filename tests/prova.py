@@ -109,6 +109,9 @@ with sync_playwright() as p:
       while(performance.now()<fine){await new Promise(requestAnimationFrame);if(!b.classList.contains('coperto')){da=0;continue}da||=performance.now();if(performance.now()-da<470)continue;
         for(const e of b.children){r.selectNodeContents(e);if(r.getBoundingClientRect().right>e.getBoundingClientRect().right+6&&getComputedStyle(e).color!=='rgba(0, 0, 0, 0)')n++}}return n}""")
     ok('titolo: niente spunta dalle barre', not fuori, fuori)
+    pg.wait_for_function("() => document.querySelector('.barra').classList.contains('coperto')"); pg.evaluate("document.querySelector('.barra').click()"); pg.wait_for_timeout(4500)
+    leggi = lambda: pg.evaluate("(b=>[b.className,b.textContent])(document.querySelector('.barra'))"); x = leggi(); pg.wait_for_timeout(2500); ok('titolo: la pausa non lascia la barra nera fissa', x[0] == 'barra' and x == leggi(), x)
+    pg.evaluate("document.querySelector('.barra').click()"); pg.wait_for_timeout(5000); ok('titolo: un altro clic lo fa ripartire', leggi()[1] != x[1])
     for w in (1024, 1360, 1920):
         pg.set_viewport_size({'width': w, 'height': 860}); ok(f'titolo: prima riga intera a {w}', pg.evaluate("(e=>e.offsetHeight<1.5*parseFloat(getComputedStyle(e).fontSize)&&document.documentElement.scrollWidth<=innerWidth)(document.querySelector('h1>span'))"))
     pg.set_viewport_size({'width': 1360, 'height': 860})
