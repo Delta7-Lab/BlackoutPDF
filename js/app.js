@@ -16,7 +16,7 @@ const parole = () => [...new Set($('parole').value.split('\n').map(s => s.trim()
 const stato = (t, ms) => { $('stato').textContent = t; clearTimeout(stato.t); if (ms) stato.t = setTimeout(() => $('stato').textContent = '', ms); };
 
 /* ---- Elenco delle categorie ---- */
-const righe = {};
+const righe = {}, mosse = new Set;   // mosse: categorie toccate ora, restano in vista anche se vuote
 const presenti = () => TIPI.filter(t => docs.some(d => d.tipo === t));
 // Le categorie proprie di un tipo riguardano solo quel tipo, le altre tutti.
 const conCategoria = id => presenti().filter(t => !IN_PIU.includes(id) || datiDi(t).some(d => d[0] === id) || memoria.mie(t).some(r => r.c === id));
@@ -24,7 +24,7 @@ const spente = t => new Set(memoria.TUTTE.filter(id => !memoria.attiva(t, id)));
 const salvato = v => { if (!v) stato(tr('nonsalvo'), 6000); };
 for (const id of memoria.TUTTE) {
   const l = nuovo('label', 'riga'), c = nuovo('input'), o = nuovo('output', '', '0'), v = nuovo('div', 'voci');
-  c.type = 'checkbox'; c.checked = true; c.onchange = () => { salvato(conCategoria(id).map(t => memoria.scegli(t, id, c.checked)).every(Boolean)); aggiorna(); };
+  c.type = 'checkbox'; c.checked = true; c.onchange = () => { mosse.add(id); salvato(conCategoria(id).map(t => memoria.scegli(t, id, c.checked)).every(Boolean)); aggiorna(); };
   const nome = nuovo('span'); nome.dataset.t = id; l.append(c, nome, o); l.onpointerenter = () => mostra(b => b.cats?.has(id)); l.onpointerleave = () => mostra(() => false);
   $('categorie').append(l, v); righe[id] = { l, o, v, c };
 }
@@ -65,10 +65,16 @@ function aggiorna() {
     for (const e of new Set(mie.map(x => x.r.e))) { const b = nuovo('button', 'regola', tr('dopo', e)); b.title = tr('togliregola'); b.setAttribute('aria-label', tr('togliregola') + ': ' + e);
       b.onclick = () => { salvato(mie.filter(x => x.r.e === e).map(x => memoria.togli(x.t, x.r)).every(Boolean)); aggiorna(); }; v.append(b); }
   }
+  // In vista solo ciò che è stato trovato, è spento o ha regole tue: il resto si apre con un tasto.
+  let vuote = 0; for (const id of memoria.TUTTE) { const { l, v, c } = righe[id], x = !l.hidden && !tot[id] && c.checked && !c.indeterminate && !v.childElementCount && !mosse.has(id); l.classList.toggle('vuota', x); vuote += x; }
+  const tutte = $('categorie').classList.contains('tutte'); $('vuote').hidden = !vuote; $('vuote').textContent = tutte ? tr('meno') : tr('vuote', vuote); $('vuote').setAttribute('aria-expanded', tutte);
+  $('totale').textContent = tr('totale', pages.reduce((n, p) => n + p.box.length, 0));
   $('visto').checked = false; $('salva').disabled = true; $('esito').textContent = ''; $('condividi').hidden = true; pronti = [];
   if ($('ricorda').checked) salvato(memoria.ricorda($('parole').value));
   $('pertipo').textContent = tr('pertipo', presenti().map(nomeTipo).join(', ')); mostraSalvati(); avvisi();
 }
+
+$('vuote').onclick = () => { $('categorie').classList.toggle('tutte'); const v = $('visto').checked; aggiorna(); $('visto').checked = v; $('visto').onchange(); };
 
 /* ---- Dati aggiunti da chi usa l'app e memoria del dispositivo ---- */
 const nomeTipo = t => tr('t_' + t);
@@ -163,7 +169,7 @@ function elenca() {
   docs.forEach((d, i) => { const li = nuovo('li'), b = d.voce = nuovo('button'); b.append(nomeFile(d.nome));
     const t = nuovo('label', 'tipo'), s = nuovo('select'); s.setAttribute('aria-label', tr('tipodi', d.nome)); for (const x of TIPI) s.append(new Option(nomeTipo(x), x)); s.value = d.tipo;
     s.onchange = () => { d.tipo = s.value; $('aggiunta').textContent = ''; scegliCategorie(); aggiorna(); avvisaSpente(); }; t.append(nuovo('span', '', tr('tipo')), s); li.append(b, t); $('elenco').append(li);
-    b.onclick = () => { $('pannello').classList.remove('su'); $('apri').setAttribute('aria-expanded', false); pages.find(p => p.doc === i).el.scrollIntoView(); }; });
+    b.onclick = () => { foglio(''); pages.find(p => p.doc === i).el.scrollIntoView(); }; });
   corrente(); scegliCategorie();
 }
 // Una scelta fatta tempo fa lascia dati scoperti: va detto quando si apre il file.
@@ -181,7 +187,7 @@ async function cercaCodici(page, giro, vp, G) {
 }
 async function carica(files) {
   files = [...files].filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)); if (!files.length) return stato(tr('solopdf'), 5000); if (occupato) return;
-  occupato = true; $('visto').checked = false; $('salva').disabled = true; $('lavoro').inert = true; vicine.disconnect(); docs.forEach(d => d.task.destroy()); docs = []; pages = []; skip.clear(); tolte.clear(); $('pagine').textContent = ''; $('aggiunta').textContent = '';
+  occupato = true; $('visto').checked = false; $('salva').disabled = true; $('lavoro').inert = true; vicine.disconnect(); docs.forEach(d => d.task.destroy()); docs = []; pages = []; skip.clear(); tolte.clear(); mosse.clear(); $('pagine').textContent = ''; $('aggiunta').textContent = '';
   const male = []; let foto = 0, lette = 0, saltate = 0, perche = '', ocr = null, fase;
   $('ferma').onclick = () => { perche = 'fermata'; ocr?.chiudi(); };
   try {
@@ -205,7 +211,7 @@ async function carica(files) {
       for (const p of mie) { p.persone = chi; p.el = nuovo('div', 'pg'); p.el.style.aspectRatio = p.W + '/' + p.H;
         const h = nuovo('p', 'titoletto'); h.append(nomeFile(f.name), nuovo('span', '', tr('titolo', p.n, mie.length) + (p.scansione ? ' · ' + tr('scansione') : ''))); $('pagine').append(h, p.el); pages.push(p); collega(p); }
     } catch (x) { male.push(tr(x.name === 'PasswordException' ? 'chiuso' : 'rotto', f.name)); }
-    if (pages.length) { $('inizio').hidden = true; $('lavoro').hidden = false; scrollTo(0, 0); elenca(); aggiorna(); pages.forEach(p => vicine.observe(p.el)); }
+    if (pages.length) { $('inizio').hidden = true; $('lavoro').hidden = false; scrollTo(0, 0); foglio(''); consiglia(); elenca(); aggiorna(); pages.forEach(p => vicine.observe(p.el)); }
     if (lette) male.push(tr('lette', lette)); if (saltate) male.push((perche === 'nolettore' ? tr(perche) + ' ' : '') + tr('saltate', saltate)); if (foto) male.push(tr('foto', foto));
     if (pages.length) { const s = avvisaSpente(); if (s) male.push(s); }
     stato(male.join(' '), 9000);
@@ -220,12 +226,17 @@ let trascina = 0; const conFile = e => e.dataTransfer?.types.includes('Files');
 addEventListener('dragenter', e => { if (conFile(e)) { trascina++; $('rilascia').hidden = false; } }); addEventListener('dragleave', e => { if (conFile(e) && --trascina <= 0) { trascina = 0; $('rilascia').hidden = true; } });
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); trascina = 0; $('rilascia').hidden = true; if (conFile(e)) carica(e.dataTransfer.files); });
 $('parole').oninput = () => { $('visto').checked = false; $('salva').disabled = true; clearTimeout(attesa); attesa = setTimeout(() => { attesa = 0; aggiorna(); }, 250); };
-$('apri').onclick = () => { $('apri').setAttribute('aria-expanded', $('pannello').classList.toggle('su')); $('pannello').scrollTop = 0; };
-$('vai').onclick = () => { $('pannello').classList.add('su'); $('apri').setAttribute('aria-expanded', true); $('pannello').scrollTop = 1e5; };
-// Un dito solo può scorrere, coprire o togliere: gli strumenti si escludono a vicenda.
-const strumento = (id, aiuto) => $(id).onclick = () => { const s = !document.body.classList.contains(id); for (const x of ['disegna', 'gomma']) { document.body.classList.toggle(x, s && x === id); $(x).setAttribute('aria-pressed', s && x === id); }
-  if (s) { $('pannello').classList.remove('su'); $('apri').setAttribute('aria-expanded', false); stato(tr(aiuto), 5000); } else stato(''); };
-strumento('disegna', 'dito'); strumento('gomma', 'dito2');
+// Sul telefono il pannello è un foglio che sale dal basso, con i dati oppure con l'esportazione.
+function foglio(quale) { const c = $('pannello').classList; c.toggle('su', !!quale); c.toggle('fine', quale === 'vai'); for (const x of ['apri', 'vai']) $(x).setAttribute('aria-expanded', x === quale); $('pannello').scrollTop = 0; }
+for (const x of ['apri', 'vai']) $(x).onclick = () => foglio($(x).getAttribute('aria-expanded') === 'true' ? '' : x);
+$('velo').onclick = () => foglio(''); addEventListener('keydown', e => { if (e.key === 'Escape') foglio(''); });
+// Un dito solo può scorrere, coprire o togliere: gli strumenti si escludono. Col mouse trascinare copre già, quindi «Copri» è acceso quando «Togli» è spento.
+const dito = matchMedia('(hover:none)');
+function consiglia() { const c = document.body.classList, copri = c.contains('disegna'), togli = c.contains('gomma'); $('gomma').setAttribute('aria-pressed', togli); $('disegna').setAttribute('aria-pressed', dito.matches ? copri : !togli);
+  $('consiglio').textContent = tr(dito.matches ? togli ? 'dito2' : copri ? 'dito' : 'copri2' : togli ? 'togli1' : 'copri1'); }
+const strumento = id => $(id).onclick = () => { const s = dito.matches ? !document.body.classList.contains(id) : id === 'gomma'; for (const x of ['disegna', 'gomma']) document.body.classList.toggle(x, s && x === id); foglio(''); consiglia(); };
+dito.onchange = () => { document.body.classList.remove('disegna', 'gomma'); consiglia(); };
+strumento('disegna'); strumento('gomma');
 
 /* ---- Esportazione ---- */
 $('visto').onchange = () => $('salva').disabled = !$('visto').checked || !pages.length || occupato;

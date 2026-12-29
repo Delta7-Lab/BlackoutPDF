@@ -128,6 +128,7 @@ def fermo(pg):
         time.sleep(.05)
     raise SystemExit('Tempo scaduto: ' + pg.inner_text('#stato'))
 def esporta(pg, dest, testo):
+    if not pg.is_visible('#strato'): pg.click('#opzioni summary')
     pg.set_checked('#strato', testo); pg.check('#visto')
     with pg.expect_download() as d: pg.click('#salva')
     d.value.save_as(dest); fermo(pg)
@@ -155,6 +156,9 @@ with sync_playwright() as p:
     ok('nessun testo mancante', pg.evaluate("[...document.querySelectorAll('[data-t]')].every(e=>e.textContent&&e.textContent!=='undefined')")); pg.click('#lingua')
     pg.click('#esempio'); fermo(pg); pg.wait_for_timeout(300)
     if FOTO: pg.screenshot(path=FOTO + '/2-esempio.png')
+    ok('elenco corto: solo i dati trovati', pg.locator('#categorie .riga:visible').count() == pg.locator('#categorie .riga:not(.zero):visible').count() and pg.is_visible('#vuote')); n = pg.locator('#categorie .riga:visible').count(); pg.click('#vuote'); ok('elenco corto: un tasto mostra gli altri', pg.locator('#categorie .riga:visible').count() > n); pg.click('#vuote')
+    ok('il totale conta i riquadri', pg.inner_text('#totale').startswith(str(pg.locator('.bx').count()) + ' '), pg.inner_text('#totale'))
+    n = pg.locator('.bx').count(); pg.click('#gomma'); r = pg.locator('.bx').first.bounding_box(); pg.mouse.move(r['x'] - 5, r['y'] - 5); pg.mouse.down(); pg.mouse.move(r['x'] + 9, r['y'] + 9, steps=4); pg.mouse.up(); ok('mouse: «Remove» toglie trascinando', pg.locator('.bx').count() == n - 1); pg.click('#disegna'); ok('mouse: «Cover» torna acceso', pg.get_attribute('#disegna', 'aria-pressed') == 'true' and not pg.evaluate("document.body.className")); pg.reload(); pg.click('#esempio'); fermo(pg); pg.wait_for_timeout(300)
     esporta(pg, T + '/es.pdf', True); x = subprocess.run(['pdftotext', T + '/es.pdf', '-'], capture_output=True, text=True).stdout
     ok('esempio: dati coperti senza scrivere nulla', not any(w in x for w in ('Rossi', 'ROSSI', 'Mario', 'MARIO', 'Roma', '40100', 'RSSMRA', '1009988776', 'IT001E', '@', '333', 'Banca')), x)
     ok('esempio: consumi leggibili', all(w in x for w in ('89,30', '31 kWh', 'December')), x)
@@ -187,7 +191,7 @@ with sync_playwright() as p:
     def apri(pg, *f): pg.set_input_files('#files', [T + '/' + x for x in f]); pg.wait_for_timeout(1000); fermo(pg)
     def casella(pg, nome): return pg.locator('#categorie .riga', has=pg.get_by_text(nome, exact=True)).locator('input')
     def aggiungi(pg, e, c='cod'):
-        if not pg.is_visible('#etichetta'): pg.click('summary')
+        if not pg.is_visible('#etichetta'): pg.click('.scorre summary')
         pg.fill('#etichetta', e); pg.select_option('#dove', c); pg.click('#aggiungi button'); pg.wait_for_timeout(150); return pg.inner_text('#aggiunta')
     salvato = lambda pg: pg.evaluate("Object.keys(localStorage).filter(k=>k!=='blackoutpdf-lingua')")
     for tipo, (righe, via, resta) in DOCUMENTI.items():
@@ -316,11 +320,12 @@ with sync_playwright() as p:
     if FOTO: pg.screenshot(path=FOTO + '/4-tel.png')
     pg.tap('#apri'); pg.wait_for_timeout(400)
     if FOTO: pg.screenshot(path=FOTO + '/5-tel.png')
-    pg.tap('summary'); pg.wait_for_timeout(200); ok('telefono: il modulo sta nello schermo', pg.evaluate('document.documentElement.scrollWidth<=innerWidth') and pg.evaluate("document.querySelector('#pannello').scrollWidth<=innerWidth"))
+    pg.tap('.scorre summary'); pg.wait_for_timeout(200); ok('telefono: il modulo sta nello schermo', pg.evaluate('document.documentElement.scrollWidth<=innerWidth') and pg.evaluate("document.querySelector('#pannello').scrollWidth<=innerWidth"))
     if FOTO: pg.locator('#pertipo').scroll_into_view_if_needed(); pg.screenshot(path=FOTO + '/13-tel.png')
     pg.tap('#vai'); pg.wait_for_timeout(300)
     if FOTO: pg.screenshot(path=FOTO + '/7-tel.png')
-    pg.tap('#apri'); pg.wait_for_timeout(400); n = pg.locator('.bx').count(); r = pg.query_selector('.pg').bounding_box(); k = r['width'] / 595.28; pg.touchscreen.tap(r['x'] + 90 * k, r['y'] + 66 * k); pg.wait_for_timeout(200); ok('telefono: tocco su una parola', pg.locator('.bx').count() == n + 1)
+    ok('telefono: «Esporta» mostra solo l\'esportazione', pg.is_visible('#salva') and not pg.is_visible('#parole')); pg.tap('#apri'); pg.wait_for_timeout(300); ok('telefono: «Dati» mostra solo i dati', pg.is_visible('#parole') and not pg.is_visible('#salva'))
+    pg.touchscreen.tap(200, 80); pg.wait_for_timeout(400); ok('telefono: un tocco fuori chiude il foglio', not pg.is_visible('#parole')); n = pg.locator('.bx').count(); r = pg.query_selector('.pg').bounding_box(); k = r['width'] / 595.28; pg.touchscreen.tap(r['x'] + 90 * k, r['y'] + 66 * k); pg.wait_for_timeout(200); ok('telefono: tocco su una parola', pg.locator('.bx').count() == n + 1)
     # Togliere più riquadri col dito: tocchi veri, mandati al browser come farebbe lo schermo
     cdp = cx.new_cdp_session(pg); bx = lambda: pg.locator('.bx').count(); premuto = lambda i: pg.get_attribute(i, 'aria-pressed') == 'true'
     def dito(x0, y0, x1, y1, meta=None):
@@ -331,7 +336,7 @@ with sync_playwright() as p:
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); pg.wait_for_timeout(150)
     straniero(T + '/dito.pdf', ['Mario Rossi', 'Consumi 312 kWh', 'anna@example.com', 'Via Garibaldi 12', 'Totale 89,30 EUR', 'luca@example.com']); pg.set_input_files('#files', T + '/dito.pdf'); pg.wait_for_timeout(1000); fermo(pg)   # righe a 52, 76, 100... punti dall'alto
     n = bx(); ok('dito: documento di prova', n == 4, n); dito(40, 40, 300, 60); ok('dito: senza tasto non toglie niente', bx() == n)
-    pg.evaluate('scrollTo(0,0)'); pg.wait_for_timeout(700); pg.tap('#disegna'); pg.wait_for_timeout(400); ok('dito: «Box» si accende', premuto('#disegna')); dito(320, 60, 420, 110); dito(320, 130, 420, 180); ok('dito: «Box» disegna ancora', bx() == n + 2, bx())
+    pg.evaluate('scrollTo(0,0)'); pg.wait_for_timeout(700); pg.tap('#disegna'); pg.wait_for_timeout(400); ok('dito: «Cover» si accende', premuto('#disegna')); dito(320, 60, 420, 110); dito(320, 130, 420, 180); ok('dito: «Cover» disegna ancora', bx() == n + 2, bx())
     pg.tap('#gomma'); ok('dito: un solo strumento alla volta', premuto('#gomma') and not premuto('#disegna'))
     rossi = []; dito(330, 50, 400, 190, lambda: (rossi.append(pg.locator('.bx.via').count()), FOTO and pg.screenshot(path=FOTO + '/18-tel-togli.png'))); ok('dito: si vede prima cosa si toglie', rossi == [2], rossi); ok('dito: toglie più riquadri insieme', bx() == n, bx())
     dito(60, 98, 61, 99); pg.wait_for_timeout(600); ok('dito: un tocco toglie un riquadro', bx() == n - 1, bx()); dito(60, 176, 60, 176); ok('dito: un tocco appena fuori prende il riquadro vicino', bx() == n - 2, bx()); dito(300, 300, 300, 300); dito(60, 74, 60, 74); ok('dito: un tocco lontano non cambia niente', bx() == n - 2, bx())
@@ -345,6 +350,8 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 390, 'height': 664})
     pg.route('**/vendor/ocr/*.traineddata.gz', lambda r: None); pg.goto(URL); pg.set_input_files('#files', T + '/scan.pdf'); pg.wait_for_selector('#ferma', state='visible'); pg.wait_for_function('() => /scan/.test(document.querySelector("#stato").textContent)'); r = pg.query_selector('#avviso').bounding_box(); ok('telefono: l\'avviso di lettura sta nello schermo', r['x'] >= 0 and r['x'] + r['width'] <= 390 and r['y'] + r['height'] <= 664, r)
     if FOTO: pg.screenshot(path=FOTO + '/17-tel-lettura.png')
+    cx3 = b.new_context(viewport={'width': 1180, 'height': 820}, has_touch=True, is_mobile=True, service_workers='block'); p3 = cx3.new_page(); p3.goto(URL); p3.tap('#esempio'); fermo(p3); p3.wait_for_timeout(300); n = p3.locator('.bx').count(); p3.tap('#gomma'); r = p3.locator('.bx').first.bounding_box(); p3.touchscreen.tap(r['x'] + 5, r['y'] + 5); p3.wait_for_timeout(200)
+    ok('tablet: «Cover» e «Remove» ci sono e funzionano', p3.is_visible('#disegna') and p3.locator('.bx').count() == n - 1); cx3.close()
     pg.unroute_all(behavior='ignoreErrors'); pg.goto(URL + 'privacy.html')
     if FOTO: pg.screenshot(path=FOTO + '/6-privacy.png')
     b.close()

@@ -67,9 +67,14 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Verifica: prova automatica sul telefono simulato, poi conferma di Alessandro sul suo iPhone.
 
 ## Fase 8: pagina di lavoro più semplice e bella
-- [ ] Fatta
-- Chiesta da Alessandro il 29 dicembre 2026, da fare prima della Fase 7: versione semplice, intuitiva e bella della pagina dove si coprono i dati, con la skill taste.
-- Verifica: tutte le prove, schermate guardate su computer e telefono, chiaro e scuro.
+- [x] Fatta (29 dicembre 2026)
+- Chiesta da Alessandro il 29 dicembre 2026: versione semplice, intuitiva e bella della pagina dove si coprono i dati, con la skill taste.
+- In alto quanti riquadri neri ci sono; poi solo i dati trovati (gli altri si aprono con un tasto), poi «Manca qualcosa?». Una categoria spenta resta sempre in vista.
+- «Copri» e «Togli» sopra il foglio, con una riga che spiega cosa fa lo strumento acceso. Ci sono su computer, tablet e telefono. «Riquadro» ora si chiama «Copri».
+- Sul telefono «Dati» ed «Esporta» sono due fogli separati; si chiudono toccando fuori.
+- Giallo solo per il passo finale. «Mantieni il testo selezionabile» è in «Opzioni», acceso.
+- File: `index.html`, `stile.css`, `js/app.js`, `js/lingua.js`, `tests/prova.py`
+- Verifica: tutte le prove, schermate guardate su computer, tablet e telefono, chiaro e scuro.
 
 ## Fase 7: beta pubblica, versione gratuita e Pro
 - [ ] Fatta
@@ -81,7 +86,6 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 
 ## Errori noti, da correggere
 - Le code delle lettere (g, p, @) spuntano di poco sotto il riquadro nero. La parola non si legge, ma il riquadro deve coprirle. Trovato il 29 dicembre 2026.
-- Con uno schermo a tocco più largo di 860 punti (iPad, iPhone grandi di lato) la barra con «Riquadro» e «Togli» non compare, quindi col dito non si disegna. Trovato il 29 dicembre 2026.
 
 ## Idee non decise
 - Annulla e ripeti
