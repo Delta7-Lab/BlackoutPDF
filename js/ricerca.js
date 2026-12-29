@@ -10,6 +10,8 @@ const SIMILI=['o0qd','il1j!|','s5','z2','b8','g69'],simili=c=>{const s=SIMILI.fi
 /** Cerca una parola ignorando spazi e segni. scan: accetta gli scambi tipici delle scansioni. */
 export function wordRe(w,scan){const k=alnum(w);if(!k)return null;const b=[...k].map(scan===true?simili:c=>c).join('[^\\p{L}\\p{N}]{0,4}');return new RegExp(k.length<5||/^\d+$/.test(k)?`(?<![\\p{L}\\p{N}])${b}(?![\\p{L}\\p{N}])`:b,'gu')}
 const LAB='(?:codice|cod\\.?|numero|num\\.?|n[.°]?)[ ]*(?:di[ ]+)?(?:cliente|contratto|fattura|bolletta|utenza|fornitura|servizio|documento|pratica)|matricola(?:[ ]+(?:del[ ]+)?(?:contatore|misuratore))?|PDR|POD';
+// Vie col numero nel nome: "Via 4 Novembre 12", "Piazza 1° Maggio 5", "via 2 giugno, 48". Dopo il numero serve un mese o una maiuscola, e un anno non è un civico: "Corso 10 marzo 2026" resta.
+const VIA_NUMERO=/(?<![\p{L}])(?:Via|Viale|Piazza|Piazzale|Corso|Largo|Vicolo|Strada|VIA|VIALE|PIAZZA|PIAZZALE|CORSO|LARGO|VICOLO|STRADA|via|viale|piazza)[ ]+\d{1,2}(?:[ ]?[°ºª^]|[oa])?[ ]+(?:(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?![\p{L}])|(?!(?:K[Ww][Hh]|S[Mm][Cc]|E[Uu][Rr])(?![\p{L}]))[A-ZÀ-Ý])[^\d\n]{0,40}(?<!\d)(?!(?:19|20)\d\d(?!\d))\d{1,4}(?!\d)(?:[ ]?\/?[A-Za-z](?![\p{L}]))?/gu;
 export const CATS=[
  ['nomi',[]],
  ['banche',BANCHE],
@@ -18,7 +20,7 @@ export const CATS=[
  ['mail',[/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g]],
  ['tel',[/(?:\+39|(?<!\d)0039)[ .\/-]?\d(?:[ .\/-]?\d){7,10}(?!\d)|(?<!\d)3\d{2}[ .\/-]?\d{6,7}(?!\d)/g,...TEL]],
  // La preposizione minuscola è ammessa solo se poi c'è una maiuscola: "Via dei Mille 27" sì, "in via del tutto" no.
- ['via',[/(?<![\p{L}])(?:Via|Viale|Piazza|Piazzale|Corso|Largo|Vicolo|Strada|VIA|VIALE|PIAZZA|PIAZZALE|CORSO|LARGO|VICOLO|STRADA|via|viale|piazza)[ ]+(?=(?:(?:d(?:i|a|al|ei|el|egli|ella|ello|elle)|a[il]?|agli|all[ae]|allo)[ ]+|(?:d|dell|all)['’][ ]?)?[A-ZÀ-Ý])[^\d\n]{2,40}\d{1,4}(?:[ ]?\/?[A-Za-z](?![\p{L}]))?/gu,/(?<![\d.,])\d{5}[ ]+(?!KWH|SMC|EUR)[A-ZÀ-Ý][\p{L}']+(?:[ ][\p{L}']+){0,4}[ ]*\(?[A-Z]{2}\)?(?![\p{L}])/gu,...VIE]],
+ ['via',[/(?<![\p{L}])(?:Via|Viale|Piazza|Piazzale|Corso|Largo|Vicolo|Strada|VIA|VIALE|PIAZZA|PIAZZALE|CORSO|LARGO|VICOLO|STRADA|via|viale|piazza)[ ]+(?=(?:(?:d(?:i|a|al|ei|el|egli|ella|ello|elle)|a[il]?|agli|all[ae]|allo)[ ]+|(?:d|dell|all)['’][ ]?)?[A-ZÀ-Ý])[^\d\n]{2,40}\d{1,4}(?:[ ]?\/?[A-Za-z](?![\p{L}]))?/gu,/(?<![\d.,])\d{5}[ ]+(?!KWH|SMC|EUR)[A-ZÀ-Ý][\p{L}']+(?:[ ][\p{L}']+){0,4}[ ]*\(?[A-Z]{2}\)?(?![\p{L}])/gu,VIA_NUMERO,...VIE]],
  ['cod',[new RegExp('(?<=(?:'+LAB+')[ :n.°]*)(?=[A-Z\\/-]*\\d)[A-Z0-9][A-Z0-9\\/-]{3,}','gi'),/(?<![A-Z0-9])IT ?\d{3} ?E(?: ?[0-9A-Z]){8,9}(?![A-Z0-9])/gi,...CODICI]],
  ['qr',[]],   // non è testo: li trova js/codici.js
  ['num',[/\d{8,}/g]],
