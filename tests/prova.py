@@ -1,7 +1,9 @@
 """Prove automatiche. Uso: python3 tests/prova.py  (servono reportlab, playwright, pdftotext)"""
-import functools, http.server, json, os, subprocess, sys, tempfile, threading, time
+import functools, http.server, json, math, os, subprocess, sys, tempfile, threading, time
 from reportlab.pdfgen import canvas
 import reportlab
+from reportlab.graphics import renderPDF, renderPM
+from reportlab.graphics.barcode import createBarcodeDrawing
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from playwright.sync_api import sync_playwright
 RADICE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..')); T = tempfile.mkdtemp(); errori = []
@@ -82,6 +84,36 @@ def foto(f, righe):  # foglio fotografato: storto, in ombra, sfocato, con una fa
     d.rectangle((0, 0, 1240, 110), fill=55); d.text((700, 60), 'Cliente: GIULIA FERRARI', font=font(25), fill=250, anchor='ls')
     im = im.rotate(2.2, resample=Image.BICUBIC, fillcolor=190, expand=True).filter(ImageFilter.GaussianBlur(1.1)); im = Image.composite(im, im.point(lambda v: int(v * .72)), Image.linear_gradient('L').resize(im.size)); im.save(T + '/foto.jpg', quality=40)
     w, h = im.width / k, im.height / k; c = canvas.Canvas(f, pagesize=(w, h)); c.drawImage(T + '/foto.jpg', 0, 0, w, h); c.save()
+# Codici inventati: (tipo, dato, x, y, larghezza, altezza, gradi). x e y in punti dal basso, prima di girare.
+CODICI = [('QR', 'BOLLETTA|12345|89,30', 50, 640, 100, 100, 0), ('QR', 'https://example.com/paga?avviso=302211&importo=8930&ente=esempio&causale=prova', 230, 650, 60, 60, 0), ('QR', 'storto', 400, 640, 80, 80, 8),
+  ('ECC200DataMatrix', 'IT99CODICEDIPROVA0123456789', 495, 640, 60, 60, 0), ('Code128', 'ZK-77-4410', 50, 520, 200, 50, 0), ('EAN13', '800123456789', 300, 520, 110, 60, 0), ('I2of5', '12345678901234', 50, 420, 180, 40, 0), ('Standard39', 'PROVA7', 270, 420, 200, 40, 0), ('Code128', 'VERTICALE9', 540, 380, 170, 40, 90)]
+def codice(tipo, dato, w, h):
+    piu = {} if tipo in ('QR', 'ECC200DataMatrix') else {'barHeight': h}; piu.update({'humanReadable': False} if tipo in ('Code128', 'I2of5', 'Standard39') else {})
+    return createBarcodeDrawing(tipo, value=dato, width=w, height=h, **piu)
+def codici(f):
+    c = canvas.Canvas(f); c.setFont('Helvetica', 11); c.drawString(50, 790, 'Bolletta luce con codici'); c.drawString(50, 770, 'Consumi 312 kWh'); c.drawString(50, 380, 'Totale 89,30 EUR')
+    for t, d, x, y, w, h, g in CODICI: c.saveState(); c.translate(x, y); c.rotate(g); renderPDF.draw(codice(t, d, w, h), c, 0, 0); c.restoreState()
+    c.setFont('Helvetica', 9); c.drawString(110, 510, 'ZK 77 4410'); c.showPage(); innocui(c); c.showPage(); c.save()
+def innocui(c):  # loghi, grafici, tabelle e testo fitto: niente di tutto questo è un codice
+    c.setFont('Helvetica', 10); c.drawString(50, 800, 'Consumi degli ultimi mesi')
+    for i in range(24): c.rect(50 + i * 9, 680, 6, 30 + (i * 37 % 60), fill=1, stroke=0)
+    for i in range(12): c.rect(300 + i * 18, 680, 7, 25 + (i * 23 % 50), fill=1, stroke=0); c.rect(307 + i * 18, 680, 5, 20 + (i * 31 % 50), fill=1, stroke=0)
+    for i in range(9): c.line(50, 540 + i * 14, 290, 540 + i * 14)
+    for i in range(13): c.line(50 + i * 20, 540, 50 + i * 20, 652)
+    c.setFont('Helvetica', 7); [c.drawString(53 + i * 20, 544 + j * 14, str((i * 7 + j * 13) % 90 + 10)) for i in range(12) for j in range(8)]
+    for r in (40, 30, 20, 10): c.setFillGray(0 if r % 20 == 0 else 1); c.circle(350, 600, r, fill=1, stroke=0)
+    c.setFillGray(0); [c.rect(420, 560 + i * 9, 90, 5, fill=1, stroke=0) for i in range(9)]                              # logo a strisce
+    [c.rect(50 + i * 5, 470, 2.5, 40, fill=1, stroke=0) for i in range(40)]; [c.line(300 + i * 4, 470, 330 + i * 4, 510) for i in range(40)]   # tratteggi
+    [c.rect(500 + (i % 4) * 10, 470 + (i // 4) * 10, 10, 10, fill=1, stroke=0) for i in range(16) if (i + i // 4) % 2]      # logo a scacchi
+    c.setFont('Helvetica-Bold', 40); c.drawString(50, 420, 'ILLIMITATA 1111'); c.setFont('Helvetica-Bold', 6)
+    for i in range(16): c.drawString(50, 400 - i * 6.2, 'Condizioni generali di fornitura: il cliente prende atto che le tariffe sono indicative e soggette a modifica ' * 1)
+    for i, q in enumerate((90, 60, 120, 90)): c.setFillGray(i * .22); c.wedge(400, 300, 500, 400, sum((90, 60, 120, 90)[:i]), q, fill=1)
+    im = Image.effect_noise((60, 60), 90).filter(ImageFilter.GaussianBlur(3)).resize((480, 360), Image.BICUBIC); im = im.point(lambda v: max(0, min(255, int((v - 128) * 6 + 128)))); c.drawInlineImage(im, 50, 100, 240, 180); c.setFillGray(0)
+def codici_scansione(f):  # la stessa pagina stampata e scansionata: storta di un grado e mezzo, sfocata, con rumore
+    codici(T + '/c-base.pdf'); subprocess.run(['pdftoppm', '-r', '200', '-gray', T + '/c-base.pdf', T + '/c-pag'], check=True); c = canvas.Canvas(f)
+    for n in (1, 2):
+        im = Image.open(f'{T}/c-pag-{n}.pgm').rotate(1.5, resample=Image.BICUBIC, fillcolor=250).filter(ImageFilter.GaussianBlur(.9)); im = Image.blend(im, Image.effect_noise(im.size, 40), .1); c.setPageSize((595.28, 841.89)); c.drawInlineImage(im, 0, 0, 595.28, 841.89); c.showPage()
+    c.save()
 def nero(f, n, x0, y0, x1, y1):
     """Quota di pixel neri in una zona della pagina n, in punti dal basso: controlla l'immagine, non il testo."""
     subprocess.run(['pdftoppm', '-r', '100', '-f', str(n), '-l', str(n), '-gray', '-singlefile', f, T + '/px'], check=True); im = Image.open(T + '/px.pgm'); k = 100 / 72
@@ -212,10 +244,33 @@ with sync_playwright() as p:
       for(const [t,w] of [['ITO01E12345678'],['RSSMRA8OAO1F2O5X'],['IT6O XO54 2811 1O10 0000 0123 456'],['1OO9988776'],['R0ssi','Rossi'],['it is a letter from the bank to all of you']]){const m=[...t].map((_,i)=>i),st={s:t,f:fold(t),m};
         o[t]=find({st:[st,st],G:m.map(i=>({x0:i,x1:i+1,y0:0,y1:1,oy:0,h:1})),persone:[],scansione:new Map(m.map(i=>[i,0]))},w?[w]:[],new Set,new Set).hit.size===t.length}return o}""")
     ok('scansione: codici letti con una O al posto dello zero', list(male.values()) == [True] * 5 + [False], male)
+    # QR e codici a barre
+    def visibili(prima, dopo, storto=0):
+        """Per ogni codice, quota di pixel non neri tra la prima e l'ultima barra di ogni riga: 0 = non resta niente da leggere."""
+        o = {}; k = 100 / 72; A, B = [(subprocess.run(['pdftoppm', '-r', '100', '-f', '1', '-l', '1', '-gray', '-singlefile', f, T + '/px'], check=True), Image.open(T + '/px.pgm').copy())[1] for f in (prima, dopo)]
+        gira = lambda x, y, g, cx, cy: (cx + (x - cx) * math.cos(g) - (y - cy) * math.sin(g), cy + (x - cx) * math.sin(g) + (y - cy) * math.cos(g))
+        for t, d, x, y, w, h, g in CODICI:
+            p = [gira(*gira(x + i * w, y + j * h, math.radians(g), x, y), math.radians(storto), 297.64, 420.94) for i in (0, 1) for j in (0, 1)]; X = [v[0] * k for v in p]; Y = [A.height - v[1] * k for v in p]; n = v = 0
+            for yy in range(int(min(Y)), int(max(Y)) + 1):
+                scuri = [xx for xx in range(int(min(X)), int(max(X)) + 1) if A.getpixel((xx, yy)) < 110]
+                if scuri: n += scuri[-1] - scuri[0] + 1; v += sum(B.getpixel((xx, yy)) > 60 for xx in range(scuri[0], scuri[-1] + 1))
+            o[t + ' ' + d[:9]] = round(v / max(n, 1), 4) if n > 200 else 1
+        return o
+    for nome, crea, storto in (('codici', codici, 0), ('codici scansionati', codici_scansione, 1.5)):
+        crea(T + '/codici.pdf'); apri(pg, 'codici.pdf')
+        if FOTO: pg.wait_for_timeout(500); [pg.locator('.pg').nth(i).screenshot(path=f'{FOTO}/18-{nome}-{i + 1}.png') for i in (0, 1)]
+        ok(nome + ': contati', pg.locator('#categorie .riga', has=pg.get_by_text('QR codes and barcodes', exact=True)).locator('output').all_inner_texts() == [str(len(CODICI))])
+        conta = pg.evaluate("[...document.querySelectorAll('.pg')].map(e=>e.querySelectorAll('.codice').length)"); ok(nome + ': loghi, grafici e tabelle restano', conta[1] == 0, conta)
+        esporta(pg, T + '/t.pdf', True); x = visibili(T + '/codici.pdf', T + '/t.pdf', storto); ok(nome + ': tutti neri nel nuovo PDF', max(x.values()) < .001, x)
+        x = testo(T + '/t.pdf'); ok(nome + ': il numero scritto sotto le barre è coperto', not any(w in x for w in ('4410', '001234', '567897')) and '312 kWh' in x and '89,30' in x, x)
+    codici(T + '/codici.pdf'); apri(pg, 'codici.pdf'); n = pg.locator('.codice').count()
+    if n:
+        pg.locator('.codice').first.click(); ok('codice: un clic lo scopre', pg.locator('.codice').count() == n - 1); pg.fill('#parole', 'Pallino'); pg.wait_for_timeout(500); ok('codice scoperto: resta scoperto', pg.locator('.codice').count() == n - 1); pg.fill('#parole', '')
+        casella(pg, 'QR codes and barcodes').uncheck(); ok('codici: la categoria si spegne', pg.locator('.codice').count() == 0); casella(pg, 'QR codes and barcodes').check(); ok('codici: e si riaccende', pg.locator('.codice').count() == n - 1)
     p3 = cx.browser.new_context(service_workers='block').new_page(); p3.route('**/vendor/ocr/**', lambda r: r.abort()); p3.goto(URL); apri(p3, 'scan.pdf'); ok('lettore non disponibile: lo dice e si copre a mano', "didn't load" in p3.inner_text('#stato') and "3 scanned pages weren't read" in p3.inner_text('#stato') and p3.locator('.pg').count() == 3, p3.inner_text('#stato')); p3.unroute_all(behavior='ignoreErrors'); p3.context.close()
     p3 = cx.browser.new_context(service_workers='block').new_page(); p3.route('**/vendor/ocr/ita*', lambda r: None); p3.route('**/vendor/ocr/eng*', lambda r: None); p3.goto(URL); p3.set_input_files('#files', T + '/scan.pdf'); p3.wait_for_selector('#ferma', state='visible')
     if FOTO: p3.screenshot(path=FOTO + '/15-lettura.png')
-    p3.click('#ferma'); fermo(p3); ok('la lettura si può interrompere', "3 scanned pages weren't read" in p3.inner_text('#stato') and not p3.is_visible('#ferma'), p3.inner_text('#stato')); p3.unroute_all(behavior='ignoreErrors'); p3.context.close()
+    p3.click('#ferma'); fermo(p3); ok('la lettura si può interrompere', "3 scanned pages weren't read" in p3.inner_text('#stato') and not p3.is_visible('#ferma'), p3.inner_text('#stato')); p3.unroute_all(behavior='ignoreErrors'); p3.wait_for_timeout(200); p3.context.close()
     fermata = pg.evaluate("""async()=>{const {lettore}=await import('./js/scansioni.js'),{open}=await import('./js/libreria.js'),D=await open(new Uint8Array(await (await fetch('esempio.pdf')).arrayBuffer())),l=lettore('it',()=>{}),r=l.leggi(await D.d.getPage(1)).then(()=>'letta',e=>e.message);l.chiudi();return await Promise.race([r,new Promise(k=>setTimeout(()=>k('bloccata'),4000))])}""")
     ok('interrompere subito non blocca l\'app', fermata == 'fermo', fermata)
     # Una parola scritta vince su ciò che era stato scoperto prima, non su ciò che si scopre dopo

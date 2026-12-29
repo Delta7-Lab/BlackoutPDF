@@ -1,5 +1,5 @@
 // Pagine che sono solo immagini: riconoscerle, farle leggere a js/lettore.js e trasformare le parole trovate in caratteri con posizione.
-import {paint, vista} from './libreria.js';
+import {grigi, vista} from './libreria.js';
 
 /** Vero se la pagina non ha testo, o se una grande immagine non ha testo sopra (per esempio una scansione con solo il numero di pagina aggiunto). */
 export function daLeggere(G, W, H) {
@@ -9,10 +9,9 @@ export function daLeggere(G, W, H) {
 }
 /** L'immagine della pagina in grigi, oppure null se è bianca. */
 async function foglio(page) {
-  const v = vista(page, 1), k = Math.min(300 / 72, Math.sqrt((matchMedia('(max-width:860px)').matches ? 5e6 : 9e6) / (v.width * v.height))), c = await paint(page, k), w = c.width, h = c.height;
-  const p = c.getContext('2d').getImageData(0, 0, w, h).data, d = new Uint8Array(w * h); c.width = 0; let scuri = 0;
-  for (let i = 0, j = 0; j < d.length; i += 4, j++) { d[j] = (p[i] * 77 + p[i + 1] * 150 + p[i + 2] * 29) >> 8; if (d[j] < 170) scuri++; }
-  return scuri < d.length * 2e-5 ? null : { d, w, h, k };
+  const v = vista(page, 1), k = Math.min(300 / 72, Math.sqrt((matchMedia('(max-width:860px)').matches ? 5e6 : 9e6) / (v.width * v.height))), f = await grigi(page, k);
+  let scuri = 0; for (const v of f.d) if (v < 170) scuri++;
+  return scuri < f.d.length * 2e-5 ? null : f;
 }
 
 /* ---- Lingua del documento: si legge con la lingua dell'app, poi si rilegge se il testo è in un'altra ---- */

@@ -8,7 +8,8 @@ Permanently black out sensitive information in your PDFs, entirely on your devic
 - Recognises bills, invoices, payslips and bank statements, and adds the data typical of each
 - Lets you add your own rules, such as “cover what follows Customer number”, and keeps them on your device
 - Reads scanned pages and photos of documents on your device; the reader (about 2.5 MB or more, depending on the language) downloads from the app's own site the first time you need it
-- Covers any words you type and any areas you draw, such as QR codes and signatures
+- Finds QR codes and barcodes, including the number printed next to the bars
+- Covers any words you type and any areas you draw, such as signatures
 - Creates a new PDF with no text left under the black boxes
 - Works on computers and phones, and offline after the first visit
 
