@@ -3,6 +3,8 @@ Permanently black out sensitive information in your PDFs, entirely on your devic
 
 **[Open the app](https://blackout-pdf.web.app/)**, in English and Italian.
 
+This is a public beta: everything is free, with no limit on PDFs. A Pro version is coming; automatic search and permanent removal will stay free.
+
 - Finds names, banks, emails, phone numbers, addresses, customer codes and IBANs from any country, plus Italian tax codes, POD and PDR
 - Reads documents in Italian, English, German, French and Spanish
 - Recognises bills, invoices, payslips and bank statements, and adds the data typical of each

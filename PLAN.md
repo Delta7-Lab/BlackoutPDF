@@ -76,22 +76,31 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - File: `index.html`, `stile.css`, `js/app.js`, `js/lingua.js`, `tests/prova.py`
 - Verifica: tutte le prove, schermate guardate su computer, tablet e telefono, chiaro e scuro.
 
-## Fase 7: beta pubblica, versione gratuita e Pro
-- [ ] Fatta
-- Deciso da Alessandro (29 dicembre 2026): l'app ora è una beta pubblica; rilascio definitivo in primavera 2027, forse a pagamento.
-- Ipotesi di Alessandro: PDF aperti insieme, massimo 2 nella gratuita, illimitati nella Pro.
-- Proposta: durante la beta tutto gratis, con la scritta "Beta". Ricerca automatica e cancellazione vera restano sempre gratuite.
-- La regola "nessun dato esce dal dispositivo" vale anche per la Pro.
-- Attenzione: il codice è pubblico e gira tutto nel browser, quindi un limite si può aggirare.
-- Il riquadro Pro nella schermata iniziale è già disegnato: il link al mockup lo dà Alessandro in chat. Non va online finché la Pro non esiste, al massimo «Pro in arrivo» senza pulsante.
-- Il pagamento va su una pagina separata da quella dei PDF, e la pagina privacy va aggiornata.
-- Prima domanda ad Alessandro, da fargli prima di scrivere codice:
-  1. Nella beta: scritta «Beta», tutto gratis e senza limiti? «Pro in arrivo» sì o no?
-  2. Prezzo, e se pagamento unico o abbonamento.
-  3. Con cosa si paga e come si attiva la Pro senza far uscire i dati dei PDF.
-  4. Cosa c'è nella Pro oltre ai PDF illimitati; schermata Pro al terzo PDF (proposta, non disegnata).
-- Proposta di ordine: prima la beta (punto 1) in una Pull Request sua, poi la Pro quando i punti 2, 3 e 4 sono decisi.
-- Verifica: prove automatiche passate, schermate guardate su computer e telefono, chiaro e scuro, e nessuna richiesta fuori dal sito dalla pagina dei PDF.
+## Fase 7: beta pubblica
+- [x] Fatta (29 dicembre 2026)
+- Deciso da Alessandro (29 dicembre 2026): scritta «Beta», tutto gratis e senza limiti, più «Pro in arrivo» senza pulsante né prezzo. Rilascio definitivo in primavera 2027.
+- La scritta sta in fondo alla pagina iniziale, sopra Privacy. Dice anche che ricerca automatica e cancellazione definitiva resteranno gratuite: è una promessa pubblica, la Pro deve rispettarla.
+- La beta non raccoglie nessun dato in più: le pagine privacy non cambiano.
+- File: `index.html`, `stile.css`, `js/lingua.js`, `README.md`, `tests/prova.py`
+- Verifica: prove automatiche passate, schermate guardate su computer e telefono. La pagina iniziale è gialla sia in chiaro sia in scuro.
+
+## Fase 9: versione Pro
+- [ ] Fatta. Non iniziare finché le «Decisioni aperte» non sono chiuse.
+- Deciso da Alessandro (29 dicembre 2026):
+  - Gratuita: 2 PDF aperti insieme. Pro: illimitati, più un solo ZIP con tutti i file creati.
+  - Al terzo PDF una schermata spiega la Pro; i primi due restano aperti. Prima di scrivere codice si fa vedere il disegno.
+  - Pagamento con PayPal o Satispay, con invio automatico dei codici di attivazione.
+- Decisioni aperte:
+  1. Prezzo, e se pagamento unico o abbonamento. Consiglio dato: 9,99 € una volta sola.
+  2. PayPal, Satispay o tutti e due. Consiglio: solo PayPal all'inizio.
+  3. Chi manda i codici: serve un piccolo server (per esempio Firebase Functions, che chiede il piano a consumo con una carta collegata) e un servizio per le email.
+  4. IVA e fatture restano ad Alessandro: da chiedere a un commercialista, anche per le vendite in altri paesi.
+- Proposta per l'automazione: PayPal avvisa il server, il server controlla che il pagamento sia vero, crea un codice firmato e lo manda per email. L'app controlla la firma sul dispositivo, senza collegarsi a niente. Rimborsi, codici persi e codici passati ad altri sono da decidere.
+- «Nessun dato esce dal dispositivo» vale anche per la Pro: la CSP di `index.html` non si allarga. Pagamento su una pagina separata, meglio se su un altro indirizzo, perché le parole salvate dall'app si leggono da tutto `blackout-pdf.web.app`.
+- Il codice è pubblico e gira nel browser: il limite si può aggirare.
+- Il riquadro Pro della pagina iniziale è già disegnato: il link al mockup lo dà Alessandro in chat. Sostituisce «Pro in arrivo» quando la Pro esiste.
+- Le pagine privacy vanno aggiornate: per la Pro si trattano email e pagamento.
+- Verifica: prove automatiche passate, un pagamento di prova dall'inizio alla fine, schermate guardate su computer e telefono, chiaro e scuro, e nessuna richiesta fuori dal sito dalla pagina dei PDF.
 
 ## Errori noti, da correggere
 - Nessuno.
