@@ -25,7 +25,12 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Verifica: un documento inventato per lingua, tutto coperto; consumi, date e importi restano visibili.
 
 ## Fase 6: tipi di documento e dati da coprire salvati
-- [ ] Fatta
+- [x] Fatta (29 dicembre 2026)
+- Tipi: bolletta, fattura, busta paga, estratto conto, altro. Il menu è accanto al nome del file.
+- Una voce aggiunta copre ciò che segue un'etichetta, accanto o nella riga sotto, e vale solo per quel tipo. Le categorie spente si salvano per tipo e l'app lo dice quando apre il file.
+- Stipendio e saldi sono nell'elenco ma spenti: spesso sono il motivo per cui si manda il documento.
+- Indirizzo riservato: progetto Firebase `blackout-pdf`, cioè `blackout-pdf.web.app`. Solo lì compare «Ricorda queste parole». «Cancella» elimina tutto tranne la lingua.
+- [ ] Da fare per Alessandro: aggiungere il segreto `FIREBASE_SERVICE_ACCOUNT` nella repository. Poi ogni Merge pubblica anche su Firebase.
 - Richiesta di Alessandro (29 dicembre 2026): l'app distingue il tipo di documento (per esempio bolletta, fattura, busta paga), propone da sola l'elenco dei dati da coprire per quel tipo e permette di aggiungerne altri alle categorie se non vengono trovati. Le modifiche si salvano.
 - Proposta: tipo riconosciuto dalle parole del documento, sempre sul dispositivo, e correggibile con un menu.
 - Deciso da Alessandro (29 dicembre 2026): si fa prima della Fase 3. Le regole ("copri ciò che segue Numero cliente") si salvano sempre; i dati veri (un cognome) solo se lo sceglie chi usa l'app, con un tasto per cancellare tutto.
@@ -61,4 +66,4 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 
 ## Idee non decise
 - Annulla e ripeti
-- Ricordare le parole da coprire tra un file e l'altro: oggi si dimenticano per scelta (vedi Fase 6)
+- Quando il sito su Firebase funziona: farne l'indirizzo principale (README, vetrina, rimando dal vecchio)

@@ -31,9 +31,14 @@ h1>span{display:block}
 #inizio main>p{font-size:clamp(18px,1.7vw,22px);max-width:36em;text-wrap:pretty}
 .azioni{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 14px}.azioni button{font-size:18px;padding:16px 26px}
 #inizio main>p.nota{font-size:15px}
-#inizio footer{display:flex;gap:24px;align-items:center}#inizio footer a,#inizio footer button{color:inherit;font:500 15px Testo,sans-serif;border:0;padding:10px 0;min-height:44px;background:none;text-decoration:underline;text-underline-offset:3px;display:flex;align-items:center}
+#inizio footer{display:flex;flex-wrap:wrap;gap:0 24px;align-items:center}#inizio footer a,#inizio footer button{color:inherit;font:500 15px Testo,sans-serif;border:0;padding:10px 0;min-height:44px;background:none;text-decoration:underline;text-underline-offset:3px;display:flex;align-items:center}
 
 /* Lavoro */
+select,#etichetta{width:100%;min-width:0;min-height:44px;font:16px/1.3 Testo,sans-serif;color:inherit;background:var(--campo);border:1px solid var(--tenue);border-radius:3px;padding:8px 10px}
+.tipo{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding-left:10px;font-size:15px;color:var(--tenue)}.tipo select{flex:1;min-height:40px;color:var(--inchiostro);font-size:16px}.uno .tipo{padding-left:0}
+summary{cursor:pointer;padding:10px 0;min-height:44px;font-weight:600}#aggiungi label{display:block;margin:6px 0 4px}.coppia{display:flex;gap:8px}.coppia select{flex:1}.coppia button{padding:8px 16px;min-height:44px}#aggiungi #pertipo{margin:8px 0 0}#aggiunta{margin-top:8px;font-weight:600;overflow-wrap:anywhere}#aggiunta:empty{display:none}
+.voci .regola{background:none;color:inherit;border-color:var(--tenue)}.regola::after{content:"×";margin-left:8px;font-weight:700}
+.scorre>.cancella{margin:0 0 8px}
 .voci:empty{display:none}
 #lavoro{display:grid;grid-template-columns:372px minmax(0,1fr)}
 #pannello{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;background:var(--pannello);border-right:1px solid var(--filo)}

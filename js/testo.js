@@ -1,5 +1,8 @@
 // Estrae ogni carattere con la sua posizione esatta e ricompone il testo in due ordini di lettura.
 import {getLib} from './libreria.js';
+/* ---- testo senza accenti né maiuscole, stessa lunghezza; solo lettere e numeri ---- */
+export const fold=s=>Array.from({length:s.length},(_,i)=>(s[i].normalize('NFD')[0]||s[i]).toLowerCase()[0]).join('');
+export const alnum=s=>fold(s.normalize('NFKC')).replace(/[^\p{L}\p{N}]/gu,'');
 /* ---- posizione esatta di ogni carattere ---- */
 const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
 const ap=(m,x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
