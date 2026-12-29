@@ -59,7 +59,7 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Verifica: QR e codice a barre inventati coperti; loghi e grafici no.
 
 ## Fase 5: telefono
-- [x] Fatta (29 dicembre 2026). Manca solo la conferma di Alessandro sul suo iPhone.
+- [x] Fatta (29 dicembre 2026). Provata da Alessandro sul suo iPhone: funziona.
 - Tasto «Togli» nella barra: trascinando il dito si tolgono per intero tutti i riquadri sfiorati, che prima diventano rossi; un tocco toglie il più vicino. Un solo strumento acceso alla volta.
 - Obiettivo: togliere più riquadri insieme anche col dito, e prova su un iPhone vero.
 - Scansione aperta sull'iPhone di Alessandro (Fase 3): ha funzionato tutto (29 dicembre 2026).
@@ -81,8 +81,17 @@ Una fase per chat. In ogni chat: leggi questo file, fai la prima fase senza spun
 - Deciso da Alessandro (29 dicembre 2026): l'app ora è una beta pubblica; rilascio definitivo in primavera 2027, forse a pagamento.
 - Ipotesi di Alessandro: PDF aperti insieme, massimo 2 nella gratuita, illimitati nella Pro.
 - Proposta: durante la beta tutto gratis, con la scritta "Beta". Ricerca automatica e cancellazione vera restano sempre gratuite.
-- Da decidere: prezzo, pagamento, attivazione, cosa altro va nella Pro. La regola "nessun dato esce dal dispositivo" vale anche per la Pro.
+- La regola "nessun dato esce dal dispositivo" vale anche per la Pro.
 - Attenzione: il codice è pubblico e gira tutto nel browser, quindi un limite si può aggirare.
+- Il riquadro Pro nella schermata iniziale è già disegnato: il link al mockup lo dà Alessandro in chat. Non va online finché la Pro non esiste, al massimo «Pro in arrivo» senza pulsante.
+- Il pagamento va su una pagina separata da quella dei PDF, e la pagina privacy va aggiornata.
+- Prima domanda ad Alessandro, da fargli prima di scrivere codice:
+  1. Nella beta: scritta «Beta», tutto gratis e senza limiti? «Pro in arrivo» sì o no?
+  2. Prezzo, e se pagamento unico o abbonamento.
+  3. Con cosa si paga e come si attiva la Pro senza far uscire i dati dei PDF.
+  4. Cosa c'è nella Pro oltre ai PDF illimitati; schermata Pro al terzo PDF (proposta, non disegnata).
+- Proposta di ordine: prima la beta (punto 1) in una Pull Request sua, poi la Pro quando i punti 2, 3 e 4 sono decisi.
+- Verifica: prove automatiche passate, schermate guardate su computer e telefono, chiaro e scuro, e nessuna richiesta fuori dal sito dalla pagina dei PDF.
 
 ## Errori noti, da correggere
 - Nessuno.
